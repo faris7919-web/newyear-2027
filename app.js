@@ -410,6 +410,8 @@ $('again').addEventListener('click', restart);
 addEventListener('resize', resize);
 addEventListener('hashchange', () => { $('own').value = ''; fillCard(); restart(); W = 0; resize(); });
 document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
+// Closing the notification screen does not always count as coming back to the page.
+['focus', 'pageshow'].forEach((n) => addEventListener(n, () => sound.revive()));
 
 // ---- The keepsake ------------------------------------------------------------------------
 const memory = $('memory'), own = $('own');

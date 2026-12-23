@@ -1,11 +1,20 @@
 // Natural sounds only, made on the spot: fire, rockets, wind and morning birds. No music.
-let ctx, out, noise, fireGain, windGain, muted = false, birds;
+let ctx, out, noise, fireGain, muted = false, birds, stuck = false, fireLevel = 0.06;
 
 export function startSound() {
-  if (ctx) { ctx.resume(); return; }
+  if (ctx) { wake(); return; }
+  build();
+}
+function build() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
+  // Without this, an iPhone in silent mode plays nothing.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
   ctx = new AC();
+  stuck = false;
+  // A notification, a call or Siri can stop the sound while the page stays open.
+  const mine = ctx;
+  ctx.onstatechange = () => { if (mine === ctx && mine.state !== 'running') setTimeout(revive, 300); };
   out = ctx.createGain(); out.gain.value = muted ? 0 : 0.8; out.connect(ctx.destination);
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noise.getChannelData(0);
@@ -17,11 +26,22 @@ export function startSound() {
     const amp = Math.random() ** 2;
     for (let j = 0; j < 800; j++) k[at + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / 90);
   }
-  fireGain = loop(crackle, 'highpass', 900, 0.06);
-  windGain = loop(noise, 'lowpass', 260, 0.05);
+  fireGain = loop(crackle, 'highpass', 900, fireLevel);
+  loop(noise, 'lowpass', 260, 0.05);
 }
-/** Resumes a context that the browser created silent. */
-export const wake = () => { if (ctx && ctx.state !== 'running') ctx.resume(); };
+/** Brings the sound back after an interruption, and notices when it did not come back. */
+export function revive() {
+  if (!ctx || document.hidden) return;
+  const c = ctx, t = c.currentTime;
+  if (c.state !== 'running') c.resume().catch(() => {});
+  setTimeout(() => { if (c === ctx && !document.hidden) stuck = c.state !== 'running' || c.currentTime === t; }, 600);
+}
+/** Runs on every touch: iPhone may refuse to resume, or to start again, without one. */
+export function wake() {
+  if (!ctx) return;
+  if (stuck) { const old = ctx; build(); old.close().catch(() => {}); }
+  if (ctx.state !== 'running') revive();
+}
 function loop(buffer, type, freq, vol) {
   const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
@@ -45,7 +65,7 @@ export function boom(size = 1) {
 }
 export const ignite = () => { hit('lowpass', 300, 1500, 1.1, 0.5, 0.25); setFire(0.24); };
 export const brush = () => hit('highpass', 3500, 7000, 0.22, 0.05, 0.05);
-export const setFire = (v) => fireGain?.gain.setTargetAtTime(v, ctx.currentTime, 0.4);
+export const setFire = (v) => { fireLevel = v; fireGain?.gain.setTargetAtTime(v, ctx.currentTime, 0.4); };
 export function chirp() {
   if (!ctx) return;
   const o = ctx.createOscillator(); const g = ctx.createGain();
@@ -64,4 +84,4 @@ export function morning(on) {
   if (on) birds = setInterval(() => !document.hidden && Math.random() < 0.6 && chirp(), 1500);
 }
 export function setMuted(v) { muted = v; if (out) out.gain.setTargetAtTime(v ? 0 : 0.8, ctx.currentTime, 0.05); }
-export const pause = (v) => ctx && (v ? ctx.suspend() : ctx.resume());
+export const pause = (v) => { if (v) ctx?.suspend().catch(() => {}); else revive(); };
