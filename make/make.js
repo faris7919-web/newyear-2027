@@ -1,4 +1,5 @@
-import { FEMININE_FIRST, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
+import { FEMININE_FIRST, cardText, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
+import { nameMeaning } from '../names.js';
 
 const KEY = 'newyear-2027';
 const $ = (id) => document.getElementById(id);
@@ -31,6 +32,9 @@ function row(p) {
   q('details').open = !!p.custom;
   const sync = () => {
     q('.link').textContent = link(p).replace('https://', '');
+    q('.sky').textContent = `في السماء: ${cardText({ ...p, name: cleanName(p.name) }).whisper}`;
+    const meaning = nameMeaning(p.name);
+    q('.meaning').textContent = meaning ? `معنى الاسم: ${meaning}` : 'لا توجد جملة خاصة بهذا الاسم، فتظهر الجملة العامة.';
     q('.see').href = link(p, here);
     li.classList.toggle('sent', !!p.sent);
     q('.send').textContent = p.sent ? 'أُرسلت' : 'أرسل';

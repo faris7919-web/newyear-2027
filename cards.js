@@ -1,3 +1,4 @@
+import { nameGender, nameSentence } from './names.js';
 // Everything personal about a card: who signs it, what it says, and how a name becomes a link.
 
 export const SENDER = 'فارس';
@@ -38,7 +39,7 @@ const LETTERS = {
     last: 'لو عادت السنوات كلها، {لاخترتك|لاخترتك|لاخترتكم} في كل واحدة منها.',
   },
   z: {
-    whisper: 'للأسماء الغالية ضوء لا ينطفئ، و{اسمك|اسمك|اسمكم} منها.',
+    whisper: 'بعض الأسماء يبتسم القلب حين يسمعها، و{اسمك|اسمك|اسمكم} منها.',
     lines: [
       'تمرّ الأيام على الجميع، و{بوجودك|بوجودك|بوجودكم} تمرّ أجمل.',
       'قد لا أقولها كثيرًا، لكن {قدرك|قدرك|قدركم} عندي كبير، لا تنقصه مسافة ولا وقت.',
@@ -113,12 +114,12 @@ const GUIDE = {
 const FORMS = { m: 0, f: 1, p: 2 };
 const fill = (text, g) => text.replace(/\{([^}]*)\}/g, (_, s) => s.split('|')[FORMS[g]]);
 
-export function cardText({ gender, relation, custom }) {
+export function cardText({ name, gender, relation, custom }) {
   const letter = LETTERS[relation];
   const wishes = relation === 'h' ? [...WISHES.slice(0, 4), OURS] : WISHES;
   return {
     greeting: fill(GREETING, gender),
-    whisper: fill(letter.whisper, gender),
+    whisper: nameSentence(name, gender) ?? fill(letter.whisper, gender),
     lines: custom ? [custom] : letter.lines.map((l) => fill(l, gender)),
     last: fill(letter.last, gender),
     wishes: wishes.map(([label, text]) => ({ label, text: fill(text, gender) })),
@@ -188,6 +189,8 @@ export function guessGender(name) {
   if (/^(عائلة|آل|شباب|بنات|فريق|أهل|اهل|أحبتي|أصدقائي|زملائي)( |$)/.test(n) || / و[\u0621-\u064A]{2,}/.test(n)) return 'p';
   const first = n.split(' ')[0];
   if (/^(أم|ام)$/.test(first)) return 'f';
+  const known = nameGender(n);
+  if (known) return known;
   if (/^(أبو|ابو|عبد|بو)$/.test(first) || has(MALE, first)) return 'm';
   if (has(FEMALE, first) || /[ةىاء]$/.test(first)) return 'f';
   return 'm';

@@ -23,6 +23,8 @@ li{background:#fffdf8;border-radius:18px;padding:14px 16px 16px;display:grid;gap
 .del{background:none;color:#8a5a4a;padding:8px;font-size:15px;font-weight:400}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts label{font-size:14px;color:#51696a}
 .opts select{margin-top:2px;color:#0b3a41;font-size:16px;height:46px}
+p.sky{margin:0;font-size:16px;line-height:1.65;color:#0b3a41}
+.meaning{margin:-6px 0 0;font-size:14px;color:#51696a}
 summary{cursor:pointer;font-size:15px;padding:6px 0;color:#0b4f57}
 .link{margin:0;font-size:13.5px;color:#51696a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .acts{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}.acts>*{padding-inline:8px}
