@@ -60,12 +60,14 @@ body.day{background-color:#4fb3b8}
 .embers #spark::before,.embers #spark::after{animation:ripple 2.8s ease-out infinite}
 .embers #spark::after{animation-delay:1.4s}
 .embers #spark,.flame #spark{visibility:visible;pointer-events:auto}
+.locked #spark{visibility:hidden}
 .flame #spark{cursor:grab}
 #spark:focus-visible{outline:3px solid #fff3dc;outline-offset:-14px}
-#count{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);direction:rtl;margin-top:clamp(12px,3vh,30px);font-size:14px;line-height:1.4;color:#cfe9df}
+#count{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,4vw,22px);direction:rtl;margin-top:clamp(12px,3vh,30px);font-size:14px;line-height:1.4;color:#cfe9df}
 #count span{min-width:46px}
 #count b{display:block;font:400 clamp(28px,4.4vh,40px)/1.15 Rakkas,serif;color:#ffd99a}
-#count p{font-size:19px;color:#ffd99a}
+#count p{font-size:19px;color:#ffd99a;flex-basis:100%}
+.locked #intro .name{opacity:1}
 #up{position:absolute;left:50%;width:34px;margin-left:-17px;pointer-events:none;visibility:hidden;transform:translateY(-100%)}
 .flame #up,.sun #up{visibility:visible}
 #up i{display:block;width:20px;height:20px;margin:-5px auto;border:solid #ffe2a8;border-width:3px 0 0 3px;border-radius:3px 0 0;transform:rotate(45deg);opacity:0;animation:up 1.5s ease-in-out infinite}

@@ -6,6 +6,7 @@ import { drawKeepsake } from './keepsake.js';
 import { nightScene } from './nightscenes.js';
 import { nameScene } from './names.js';
 import { newVisit, post } from './post.js';
+import { dayAndTime, openingTime } from './opening.js';
 import * as sound from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,7 +18,7 @@ const LAST_YEAR = ['٢٠٢', '٦'];
 const THIS_YEAR = ['٢٠٢', '٧'];
 const LIGHTS = { old: ['#8fd8cf', '#dff8f2'], year: ['#ffd27a', '#ff8a5c'], name: ['#ffe9b8', '#ff8f7a', '#7fe8d8'], love: ['#ffd9c9', '#ff7f9b', '#ffc2cf'] };
 
-// The journey: embers → flame → show (wipe, sky) → sun → dawn → end
+// The journey: (locked →) embers → flame → show (wipe, sky) → sun → dawn → end
 let W = 0, H = 0, L, card, text, stage = 'embers', run = 0, pass = null;
 const fx = createFx($('fx'));
 
@@ -46,7 +47,6 @@ function fillCard() {
   $('sign').textContent = SENDER;
   $('sign').style.setProperty('--at', `${at.toFixed(2)}s`);
   readTime = at + 1.2;
-  hint(text.guide.ember);
   document.querySelector('label[for=own]').textContent = text.guide.own;
   $('keep').textContent = text.guide.keep;
   $('save').textContent = text.guide.save;
@@ -60,7 +60,7 @@ function fillCard() {
   makeBalloons(); makePetals();
 }
 let readTime = 6, scene = 'meteors';
-function hint(t) { $('hint').textContent = t; }
+function hint(t) { if ($('hint').textContent !== t) $('hint').textContent = t; }
 
 function makeBalloons() {
   $('balloons').replaceChildren(...text.wishes.map((w, i) => {
@@ -368,7 +368,7 @@ function restart() {
   clearTimeout(sayTimer);
   if (fx) { fx.clear(); fx.fire.power = 0.1; fx.stars = 0.3; }
   mark('embers'); body.classList.remove('day', 'read', 'end', 'wished', 'done');
-  lift(0, false); tint('dark'); hint(text.guide.ember);
+  lift(0, false); tint('dark'); doorway();
   $('lanterns').replaceChildren(); $('whisper').replaceChildren();
   all('.balloon').forEach((o) => { o.setAttribute('aria-pressed', 'false'); o.classList.remove('opened'); });
   sound.setFire(0.12); sound.morning(false);
@@ -500,19 +500,51 @@ reply.querySelector('form').addEventListener('submit', async (e) => {
   say(text.guide.arrived, true);
 });
 
+// ---- The opening time --------------------------------------------------------------------------
+const preview = location.search === '?see'; // «شاهد» on the owner's pages never waits
+let opens = preview ? 0 : null; // null: the answer has not arrived yet
+/** Before the time the embers cannot be touched; when it comes they light up by themselves. */
+function doorway() {
+  if (stage !== 'embers' && stage !== 'locked') return;
+  const shut = opens === null || opens > Date.now();
+  stage = shut ? 'locked' : 'embers';
+  body.classList.toggle('locked', shut);
+  hint(!shut ? text.guide.ember : opens ? `${text.guide.locked} ${dayAndTime(opens)}` : '');
+}
+async function askOpening() {
+  if (preview || (stage !== 'locked' && stage !== 'embers')) return;
+  const at = await openingTime();
+  // Without an answer the card opens: a bad connection must not keep a guest out.
+  if (at !== null) opens = at; else if (opens === null) opens = 0;
+  doorway(); countdown();
+}
+setTimeout(() => { if (opens === null) { opens = 0; doorway(); countdown(); } }, 5000);
+// The owner may move the time while someone is waiting.
+setInterval(() => { if (stage === 'locked' && !document.hidden) askOpening(); }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stage === 'locked') askOpening(); });
+
 // ---- How long until 2027 --------------------------------------------------------------------
 const NEW_YEAR = new Date(2027, 0, 1).getTime();
 const digits = (n) => String(n).padStart(2, '0').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const clock = (units) => units.map(([n, unit]) => `<span><b>${digits(Math.floor(n))}</b>${unit}</span>`).join('');
+const parts = (left) => [[left / 86400, 'يوم'], [(left / 3600) % 24, 'ساعة'], [(left / 60) % 60, 'دقيقة'], [left % 60, 'ثانية']];
 let shown = '';
 function countdown() {
+  if (stage === 'locked') doorway();
+  if (stage === 'locked') {
+    const wait = Math.ceil((opens - Date.now()) / 1000);
+    const units = parts(wait);
+    const soon = opens ? `<p>تفتح بعد</p>${clock(wait < 86400 ? units.slice(1) : units)}` : '';
+    if (soon !== shown) $('count').innerHTML = shown = soon;
+    return;
+  }
   const left = Math.ceil((NEW_YEAR - Date.now()) / 1000);
   // The first week still says it has begun; after that the line has nothing to add.
   const next = left > 0
-    ? [[left / 86400, 'يوم'], [(left / 3600) % 24, 'ساعة'], [(left / 60) % 60, 'دقيقة'], [left % 60, 'ثانية']].map(([n, unit]) => `<span><b>${digits(Math.floor(n))}</b>${unit}</span>`).join('')
+    ? clock(parts(left))
     : left > -7 * 86400 ? '<p>بدأت ٢٠٢٧</p>' : '';
   if (next !== shown) $('count').innerHTML = shown = next;
 }
-countdown();
 setInterval(countdown, 1000);
 
 // ---- Frame loop ------------------------------------------------------------------------------
@@ -524,10 +556,11 @@ function frame(now) {
   last = now;
   if (!fx) return;
   const day = stage === 'dawn' || stage === 'end';
-  const want = day ? 0 : stage === 'embers' ? 0.1 : fx.ember ? 0.45 : 1.05;
+  const early = stage === 'embers' || stage === 'locked';
+  const want = day ? 0 : early ? 0.1 : fx.ember ? 0.45 : 1.05;
   const ease = 1 - Math.exp(-dt * 1.3);
   fx.fire.power += (want - fx.fire.power) * ease;
-  fx.stars += ((day ? 0 : stage === 'embers' ? 0.3 : 1 - height) - fx.stars) * ease;
+  fx.stars += ((day ? 0 : early ? 0.3 : 1 - height) - fx.stars) * ease;
   if (body.classList.contains('read')) fx.swarmAlpha = Math.max(0, fx.swarmAlpha - dt * 1.1);
   if (fx.scene) { fx.scene.k = day ? Math.max(0, fx.scene.k - dt) : 1 - height; if (day && !fx.scene.k) fx.scene = null; }
   // The camera tilts up during the show, and the fire sinks with the ground.
@@ -541,5 +574,7 @@ makeBirds();
 fillCard();
 resize();
 restart();
+countdown();
+askOpening();
 document.fonts.load('100px Rakkas', card.name).then(() => { W = 0; resize(); });
 requestAnimationFrame(frame);

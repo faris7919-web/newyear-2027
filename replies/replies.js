@@ -2,15 +2,16 @@
 // The database refuses to answer any account but the owner's, whoever opens this page.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { collection, deleteDoc, doc, getFirestore, limit, onSnapshot, orderBy, query } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { Timestamp, collection, deleteDoc, doc, getFirestore, limit, onSnapshot, orderBy, query, setDoc } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 import { APP_ID, AUTH_DOMAIN, KEY, PROJECT } from '../project.js';
 import { RELATIONS, cleanName, decodeCard, encodeCard } from '../cards.js';
+import { dayAndTime } from '../opening.js';
 import { summary } from './summary.js';
 
 const $ = (id) => document.getElementById(id);
 const app = initializeApp({ apiKey: KEY, authDomain: AUTH_DOMAIN, projectId: PROJECT, appId: APP_ID });
 const auth = getAuth(app), db = getFirestore(app);
-const when = (d) => (d ? new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d) : 'الآن');
+const when = (d) => (d ? dayAndTime(d) : 'الآن');
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
 const digits = (n) => new Intl.NumberFormat('ar-u-nu-arab').format(n);
 
@@ -22,21 +23,52 @@ function from(link) {
   return p;
 }
 
-let stop;
+let stop, stopTime;
 onAuthStateChanged(auth, (user) => {
-  stop?.(); stop = null;
+  stop?.(); stopTime?.(); stop = stopTime = null;
   $('enter').hidden = Boolean(user); $('inside').hidden = true;
   if (!user) { $('state').textContent = 'هذه الصفحة لفارس وحده.'; return; }
   $('state').textContent = 'لحظة، نفتح الردود.';
   stop = onSnapshot(query(collection(db, 'events'), orderBy('at', 'desc'), limit(3000)), (all) => {
     $('state').textContent = 'تتحدّث الصفحة وحدها كلما فتح أحد تهنئته أو كتب لك.';
     $('inside').hidden = false;
+    stopTime ??= onSnapshot(OPENING, (d) => { opening = d.data()?.at?.toDate() || null; showOpening(); });
     draw(all.docs.map((d) => ({ id: d.id, ...d.data(), link: d.data().link.replace(/h$/, 'z'), at: d.data().at?.toDate() })));
   }, (e) => {
     $('state').textContent = e.code === 'permission-denied' ? 'هذا الحساب ليس حساب فارس. ادخل بالحساب الصحيح.' : 'لم تُفتح الردود. تأكد من الإنترنت ثم حدّث الصفحة.';
     if (e.code === 'permission-denied') $('enter').hidden = false;
   });
 });
+// ---- The opening time: his to set, change or remove -------------------------------------------
+const OPENING = doc(db, 'settings', 'opening');
+let opening = null;
+const local = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+function showOpening(note) {
+  const shut = opening && opening > new Date();
+  $('openState').textContent = note || (shut ? `مقفلة الآن، وتفتح للجميع ${dayAndTime(opening)}.` : 'مفتوحة الآن لأي أحد عنده الرابط.');
+  $('openNow').hidden = !shut;
+  if (shut && !note) $('at').value = local(opening);
+}
+async function save(work, failed) {
+  try { await work(); } catch { showOpening(failed); }
+}
+const PICKS = [['ليلة الخميس ١١ الليل', new Date(2026, 11, 30, 23)], ['ليلة الخميس ١٢ الليل', new Date(2026, 11, 31)]];
+$('picks').replaceChildren(...PICKS.filter(([, d]) => d > new Date()).map(([label, d]) => {
+  const b = Object.assign(make('button', '', label), { type: 'button' });
+  b.addEventListener('click', () => { $('at').value = local(d); });
+  return b;
+}));
+$('setTime').addEventListener('click', () => {
+  const d = new Date($('at').value);
+  if (Number.isNaN(d.getTime())) { showOpening('اختر اليوم والساعة أولًا.'); return; }
+  if (d <= new Date()) { showOpening('هذا الوقت مضى. اختر وقتًا قادمًا.'); return; }
+  save(() => setDoc(OPENING, { at: Timestamp.fromDate(d) }), 'لم يُحفظ الموعد. تأكد من الإنترنت ثم حاول مرة أخرى.');
+});
+$('openNow').addEventListener('click', () => {
+  if (confirm('تفتح التهنئة الآن لكل من عنده الرابط.')) save(() => deleteDoc(OPENING), 'لم تُفتح. تأكد من الإنترنت ثم حاول مرة أخرى.');
+});
+setInterval(() => { if (opening && !$('openNow').hidden && opening <= new Date()) showOpening(); }, 5000);
+
 $('enter').addEventListener('click', async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' })); } catch (e) {
     if (!/closed|cancelled/.test(e.code)) $('state').textContent = `لم يكتمل الدخول (${e.code}).`;
