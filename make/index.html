@@ -23,6 +23,7 @@
 <main>
   <div id="bar" hidden><p id="count"></p><button id="copyAll" type="button">انسخ كل الروابط</button></div>
   <ul id="list"></ul>
+  <a class="see all" href="../replies/">من فتح ومن ردّ</a>
   <p id="empty">لا توجد أسماء بعد. تُحفظ الأسماء في هذا الجهاز فقط.</p>
 </main>
 <div id="toast" role="status"></div>
@@ -36,6 +37,10 @@
     <p class="sky"></p>
     <p class="meaning"></p>
     <details><summary>كلام خاص لهذا الشخص</summary><textarea class="custom" rows="3" maxlength="160" aria-label="كلام خاص" placeholder="يظهر بدل النص الجاهز"></textarea></details>
+    <div class="msg">
+      <div class="msgtop"><span>الرسالة التي تُنسخ مع الرابط</span><button class="other" type="button"></button></div>
+      <textarea class="text" rows="6" maxlength="600" aria-label="الرسالة التي تُنسخ مع الرابط"></textarea>
+    </div>
     <p class="link" dir="ltr"></p>
     <div class="acts"><button class="send" type="button">أرسل</button><button class="copy" type="button">انسخ</button><a class="see" target="_blank" rel="noopener">شاهد</a></div>
   </li>

@@ -78,12 +78,16 @@ export async function drawKeepsake({ name, text, wish }) {
   const put = (t, y, font, color) => { c.font = font; c.fillStyle = color; c.fillText(t, W / 2, y); };
   put(text.greeting, 74, '500 25px "Readex Pro"', '#0b3a41');
   c.font = '100px Rakkas';
-  const size = Math.min(112, ((W - 90) / c.measureText(name).width) * 100);
-  const nameY = 106 + size * 0.68;
+  c.textBaseline = 'alphabetic';
+  const ink = c.measureText(name);
+  const above = ink.actualBoundingBoxAscent / 100, below = ink.actualBoundingBoxDescent / 100;
+  const size = Math.min(112, ((W - 90) / ink.width) * 100, 142 / (above + below));
+  const nameY = 106 + above * size;
   put(name, nameY, `${size}px Rakkas`, '#b5322b');
+  c.textBaseline = 'middle';
 
   // The letter takes whatever room is left above the balloons.
-  let y = nameY + size * 0.72 + 14;
+  let y = nameY + below * size + 24;
   const room = H * 0.545 - y;
   let px = 22, rows;
   for (; px > 13; px -= 0.5) {

@@ -1,0 +1,69 @@
+// The owner's page: who opened a card, who finished it, and what they wrote back.
+// The database refuses to answer any account but the owner's, whoever opens this page.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { collection, deleteDoc, doc, getFirestore, limit, onSnapshot, orderBy, query } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { APP_ID, AUTH_DOMAIN, KEY, PROJECT } from '../project.js';
+import { RELATIONS, cleanName, decodeCard, encodeCard } from '../cards.js';
+import { summary } from './summary.js';
+
+const $ = (id) => document.getElementById(id);
+const app = initializeApp({ apiKey: KEY, authDomain: AUTH_DOMAIN, projectId: PROJECT, appId: APP_ID });
+const auth = getAuth(app), db = getFirestore(app);
+const when = (d) => (d ? new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d) : 'الآن');
+const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
+const digits = (n) => new Intl.NumberFormat('ar-u-nu-arab').format(n);
+
+/** Which link it came from, with the relation it was made for. */
+function from(link) {
+  const p = make('p', 'when', `من رابط ${RELATIONS[decodeCard(link).relation]}: `);
+  const a = Object.assign(make('a', '', `#${link}`), { href: `../#${link}`, dir: 'ltr' });
+  p.append(a);
+  return p;
+}
+
+let stop;
+onAuthStateChanged(auth, (user) => {
+  stop?.(); stop = null;
+  $('enter').hidden = Boolean(user); $('inside').hidden = true;
+  if (!user) { $('state').textContent = 'هذه الصفحة لفارس وحده.'; return; }
+  $('state').textContent = 'لحظة، نفتح الردود.';
+  stop = onSnapshot(query(collection(db, 'events'), orderBy('at', 'desc'), limit(3000)), (all) => {
+    $('state').textContent = 'تتحدّث الصفحة وحدها كلما فتح أحد تهنئته أو كتب لك.';
+    $('inside').hidden = false;
+    draw(all.docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().at?.toDate() })));
+  }, (e) => {
+    $('state').textContent = e.code === 'permission-denied' ? 'هذا الحساب ليس حساب فارس. ادخل بالحساب الصحيح.' : 'لم تُفتح الردود. تأكد من الإنترنت ثم حدّث الصفحة.';
+    if (e.code === 'permission-denied') $('enter').hidden = false;
+  });
+});
+$('enter').addEventListener('click', async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' })); } catch (e) {
+    if (!/closed|cancelled/.test(e.code)) $('state').textContent = `لم يكتمل الدخول (${e.code}).`;
+  }
+});
+$('leave').addEventListener('click', () => signOut(auth));
+
+function draw(events) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('newyear-2027')) || []; } catch { /* private mode */ }
+  const { replies, people, finished, waiting } = summary(events, list.map((p) => ({ name: cleanName(p.name), link: encodeCard(p).split('.').slice(0, 2).join('.') })));
+  $('sums').replaceChildren(...[[people.length, 'فتحوها'], [finished, 'أكملوها'], [replies.length, 'ردود']].map(([n, t]) => { const d = make('div', '', t); d.prepend(make('b', '', digits(n))); return d; }));
+  $('replies').replaceChildren(...replies.map((r) => {
+    const li = document.createElement('li');
+    const del = make('button', '', 'احذف الرد');
+    del.addEventListener('click', () => { if (confirm(`يُحذف رد ${r.name} نهائيًا، ولا يمكن استرجاعه.`)) deleteDoc(doc(db, 'events', r.id)); });
+    li.append(make('strong', '', r.name), make('p', 'words', r.text), make('p', 'when', when(r.at)), from(r.link), del);
+    return li;
+  }));
+  $('people').replaceChildren(...people.map((p) => {
+    const li = document.createElement('li');
+    const times = p.visits === 1 ? 'فتحها مرة واحدة' : p.visits === 2 ? 'فتحها مرتين' : `فتحها ${digits(p.visits)} ${p.visits < 11 ? 'مرات' : 'مرة'}`;
+    li.append(make('strong', '', p.name), make('p', 'when', `أول مرة: ${when(p.first)}`), make('p', 'when', `${p.finished ? 'أكملها إلى آخرها' : 'لم يكملها بعد'}، و${times}`), from(p.link));
+    return li;
+  }));
+  $('noReplies').hidden = replies.length > 0;
+  $('noPeople').hidden = people.length > 0;
+  $('waitTitle').hidden = $('waiting').hidden = waiting.length === 0;
+  $('waiting').textContent = waiting.join('، ');
+}

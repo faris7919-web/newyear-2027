@@ -3,6 +3,9 @@ import { SKINS, balloonSvg } from './balloons.js';
 import { layout, paintSky, paintClouds, paintFar, paintNear, palms, paintPalm } from './scene.js';
 import { createFx, hex } from './fx.js';
 import { drawKeepsake } from './keepsake.js';
+import { nightScene } from './nightscenes.js';
+import { nameScene } from './names.js';
+import { newVisit, post } from './post.js';
 import * as sound from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,10 +51,16 @@ function fillCard() {
   $('keep').textContent = text.guide.keep;
   $('save').textContent = text.guide.save;
   $('memoryTitle').textContent = text.guide.memory;
+  $('notice').textContent = text.guide.notice;
+  $('answer').textContent = text.guide.reply;
+  $('replyTitle').textContent = text.guide.reply;
+  document.querySelector('label[for=words]').textContent = text.guide.words;
+  scene = nameScene(card.name, card.gender);
+  body.classList.toggle('petalnight', scene === 'petals');
   body.dataset.rel = card.relation;
   makeBalloons(); makePetals();
 }
-let readTime = 6;
+let readTime = 6, scene = 'meteors';
 function hint(t) { $('hint').textContent = t; }
 
 function makeBalloons() {
@@ -96,7 +105,7 @@ function say(t, last = false) {
 
 /** Rose petals for a sweetheart, white jasmine for someone dear. */
 function makePetals() {
-  const kind = { h: ['#e0476b', '#f27a94', '#c9304f'], z: ['#fffdf5', '#fff3d6', '#ffffff'] }[card.relation];
+  const kind = { h: ['#e0476b', '#f27a94', '#c9304f'], z: ['#fffdf5', '#fff3d6', '#ffffff'] }[card.relation] || (scene === 'petals' && ['#f27a94', '#fff3d6', '#e0476b']);
   $('petals').replaceChildren(...(kind && !calm ? Array.from({ length: 22 }, (_, i) => {
     const p = document.createElement('i');
     const s = 9 + Math.random() * 10;
@@ -157,6 +166,14 @@ function resize() {
   const probe = document.createElement('canvas').getContext('2d');
   probe.font = '100px Rakkas';
   const longest = Math.max(...card.name.split(' ').map((x) => probe.measureText(x).width));
+  // Some letters (يحيى) rise far above their line: measure the ink and give it its own room.
+  const ink = card.name.split(' ').map((x) => probe.measureText(x));
+  const above = Math.max(...ink.map((m) => m.actualBoundingBoxAscent)) / 100, below = Math.max(...ink.map((m) => m.actualBoundingBoxDescent)) / 100;
+  const { fontBoundingBoxAscent: fa, fontBoundingBoxDescent: fd } = ink[0];
+  const lead = Math.max(1.16, above + below + 0.06), base = (lead - (fa + fd) / 100) / 2 + fa / 100;
+  root.setProperty('--lead', lead.toFixed(3));
+  root.setProperty('--above', `${Math.max(0.1, above - base + 0.1).toFixed(3)}em`);
+  root.setProperty('--below', `${Math.max(0.16, below - (lead - base) + 0.16).toFixed(3)}em`);
   const whole = probe.measureText(card.name).width;
   const room = Math.min(W - 48, 900);
   const one = (room / whole) * 100;
@@ -253,6 +270,7 @@ function light() {
   sound.startSound(); sound.ignite();
   if (fx) { fx.embers(50); fx.fire.power = 2.4; }
   navigator.vibrate?.(18);
+  post('open', card);
 }
 
 async function show(from) {
@@ -291,8 +309,10 @@ async function show(from) {
     fx.form(namePoints(), { kick: 1 });
     words($('whisper'), text.whisper, 0, 0.2);
     stage = 'sky'; mark('show sky'); hint(text.guide.sky);
-    for (let i = 0; i < 4; i++) { await wait(0.6, id); firework(); }
-    await wait(1.6 + text.whisper.split(' ').length * 0.22, id);
+    // What the name means appears under it.
+    if (scene !== 'petals') fx.scene = { draw: nightScene(scene, { W, H }), t: 0, k: 1 };
+    for (let i = 0; i < 2; i++) { await wait(0.8, id); firework(); }
+    await wait(5.4 + text.whisper.split(' ').length * 0.22, id);
     firework(); await wait(0.6, id); firework(); await wait(1.4, id);
 
     // The guest lifts the sun.
@@ -311,6 +331,7 @@ async function dawn(id) {
     if (fx && !calm) { fx.touch = null; await wait(1.5, id); settle(); await wait(1.5, id); } else await wait(0.4, id);
     body.classList.add('read');
     await wait(calm ? 1 : readTime, id);
+    post('end', card);
     if (!document.querySelector('.balloon.opened')) say(text.guide.balloons);
     body.classList.add('end');
     stage = 'end';
@@ -344,7 +365,7 @@ function settle() {
   fx.form(sample((c) => { c.direction = 'rtl'; c.textAlign = 'center'; c.font = `${size}px Rakkas`; c.fillText(card.name, r.left + r.width / 2, r.top + r.height / 2); }, ['#ffd9a0', '#ffb08a'], budget() * 0.6, 2, 's'), { kick: 0.25 });
 }
 function restart() {
-  run++; stage = 'embers'; pass = null; finger = null;
+  run++; newVisit(); stage = 'embers'; pass = null; finger = null;
   clearTimeout(sayTimer);
   if (fx) { fx.clear(); fx.fire.power = 0.1; fx.stars = 0.3; }
   mark('embers'); body.classList.remove('day', 'read', 'end', 'wished', 'done');
@@ -358,7 +379,7 @@ function restart() {
 let finger = null;
 const spark = $('spark');
 const point = (e) => ({ x: e.clientX, y: e.clientY });
-const isControl = (e) => e.target.closest('nav, dialog, .balloon, #keep');
+const isControl = (e) => e.target.closest('nav, dialog, .balloon, #ending');
 document.addEventListener('pointerdown', (e) => {
   if (isControl(e) || !e.isPrimary) return;
   const p = point(e);
@@ -408,7 +429,7 @@ document.addEventListener('contextmenu', (e) => { if (!e.target.closest('dialog'
 $('mute').addEventListener('click', () => { const on = $('mute').getAttribute('aria-pressed') !== 'true'; $('mute').setAttribute('aria-pressed', String(on)); sound.setMuted(on); });
 $('again').addEventListener('click', restart);
 addEventListener('resize', resize);
-addEventListener('hashchange', () => { $('own').value = ''; fillCard(); restart(); W = 0; resize(); });
+addEventListener('hashchange', () => { $('own').value = ''; $('words').value = ''; fillCard(); restart(); W = 0; resize(); });
 document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
 // Closing the notification screen does not always count as coming back to the page.
 ['focus', 'pageshow'].forEach((n) => addEventListener(n, () => sound.revive()));
@@ -445,8 +466,12 @@ memory.addEventListener('click', (e) => { if (e.target === memory) memory.close(
 /** A written wish leaves the camp on a paper lantern. */
 memory.addEventListener('close', () => {
   const t = own.value.trim();
-  if (!t || calm || memory.dataset.sent === t) return;
+  if (!t || memory.dataset.sent === t) return;
   memory.dataset.sent = t;
+  sendLanterns();
+});
+function sendLanterns() {
+  if (calm) return;
   $('lanterns').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
     const d = document.createElement('div');
     d.style.cssText = `left:${i ? 8 + Math.random() * 84 : 50}%;--s:${i ? 0.45 + Math.random() * 0.35 : 1};--at:${i ? 0.6 + Math.random() * 2.6 : 0}s;--x:${(Math.random() - 0.5) * 70}px`;
@@ -454,7 +479,42 @@ memory.addEventListener('close', () => {
     return d;
   }));
   sound.whoosh(1.2);
+}
+
+// ---- A reply, sent from the page itself ---------------------------------------------------
+const reply = $('reply');
+$('answer').addEventListener('click', () => { $('replyNote').textContent = ''; reply.showModal(); });
+$('back').addEventListener('click', () => reply.close());
+reply.addEventListener('click', (e) => { if (e.target === reply) reply.close(); });
+reply.querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const said = $('words').value.trim();
+  if (!said) { $('words').focus(); return; }
+  if ($('send').disabled) return;
+  $('send').disabled = true; $('send').textContent = 'يُرسل الآن';
+  const ok = await post('reply', card, { text: said });
+  $('send').disabled = false; $('send').textContent = 'أرسل الرد';
+  if (!ok) { $('replyNote').textContent = text.guide.failed; return; }
+  $('words').value = '';
+  reply.close();
+  sendLanterns();
+  say(text.guide.arrived, true);
 });
+
+// ---- How long until 2027 --------------------------------------------------------------------
+const NEW_YEAR = new Date(2027, 0, 1).getTime();
+const digits = (n) => String(n).padStart(2, '0').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+let shown = '';
+function countdown() {
+  const left = Math.ceil((NEW_YEAR - Date.now()) / 1000);
+  // The first week still says it has begun; after that the line has nothing to add.
+  const next = left > 0
+    ? [[left / 86400, 'يوم'], [(left / 3600) % 24, 'ساعة'], [(left / 60) % 60, 'دقيقة'], [left % 60, 'ثانية']].map(([n, unit]) => `<span><b>${digits(Math.floor(n))}</b>${unit}</span>`).join('')
+    : left > -7 * 86400 ? '<p>بدأت ٢٠٢٧</p>' : '';
+  if (next !== shown) $('count').innerHTML = shown = next;
+}
+countdown();
+setInterval(countdown, 1000);
 
 // ---- Frame loop ------------------------------------------------------------------------------
 let last = 0;
@@ -470,6 +530,7 @@ function frame(now) {
   fx.fire.power += (want - fx.fire.power) * ease;
   fx.stars += ((day ? 0 : stage === 'embers' ? 0.3 : 1 - height) - fx.stars) * ease;
   if (body.classList.contains('read')) fx.swarmAlpha = Math.max(0, fx.swarmAlpha - dt * 1.1);
+  if (fx.scene) { fx.scene.k = day ? Math.max(0, fx.scene.k - dt) : 1 - height; if (day && !fx.scene.k) fx.scene = null; }
   // The camera tilts up during the show, and the fire sinks with the ground.
   fx.fire.y = L.fire.y - 4 * L.prop + ground.getBoundingClientRect().top;
   fx.frame(dt);

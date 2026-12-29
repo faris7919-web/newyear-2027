@@ -5,7 +5,8 @@ void main(){gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0.,1.);gl_PointSize=max
 const FS = `precision mediump float;varying vec4 v;varying float m;
 void main(){float e=length(gl_PointCoord-.5)*2.;
 if(m>.5){float a=v.a*(1.-smoothstep(.8,1.,e));gl_FragColor=vec4(v.rgb*a,a);return;}
-float g=max(0.,1.-e);float a=(g*g*.55+smoothstep(.42,.12,e))*v.a;vec3 o=min(vec3(1.),(v.rgb+smoothstep(.3,.0,e)*.35)*a);gl_FragColor=vec4(o,max(o.r,max(o.g,o.b))*.55);}`;
+float g=max(0.,1.-e);if(m<-.5){float a=g*g*v.a;gl_FragColor=vec4(v.rgb*a,a*.35);return;}
+float a=(g*g*.55+smoothstep(.42,.12,e))*v.a;vec3 o=min(vec3(1.),(v.rgb+smoothstep(.3,.0,e)*.35)*a);gl_FragColor=vec4(o,max(o.r,max(o.g,o.b))*.55);}`;
 const STRIDE = 8;
 const MAX = 24000;
 
@@ -52,6 +53,7 @@ export function createFx(canvas) {
     stars: 1,
     skyShift: 0,
     swarmAlpha: 0,
+    scene: null, // what the name means: {draw, t, k}
     ember: null, // the flame while a finger carries it: {x,y}
     touch: null, // a finger resting among the letters: {x,y}
   };
@@ -144,7 +146,7 @@ export function createFx(canvas) {
     });
     return swarm.length ? gone / swarm.length : 1;
   };
-  fx.clear = () => { sparks = []; rockets = []; swarm = []; fx.ember = null; fx.touch = null; };
+  fx.clear = () => { sparks = []; rockets = []; swarm = []; fx.ember = null; fx.touch = null; fx.scene = null; };
 
   const HOT = hex('#ffe2a0'), MID = hex('#ff9238'), LOW = hex('#e23c1c'), SMOKE = hex('#fff0e0');
   fx.frame = (dt) => {
@@ -159,6 +161,7 @@ export function createFx(canvas) {
         if (meteor.t > 1) meteor = null;
       }
     }
+    if (fx.scene) { fx.scene.t += dt; fx.scene.draw(put, fx.scene.t, fx.scene.k * Math.min(1, fx.scene.t / 0.8), dt); }
     // Fire
     const { x: fx0, y: fy0, scale, power } = fx.fire;
     if (power > 0.02) {

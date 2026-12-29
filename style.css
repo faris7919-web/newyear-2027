@@ -29,6 +29,7 @@ canvas.dawn,#clouds{opacity:var(--sun);transition:opacity var(--dawn-time) ease-
 .day #glow{opacity:0!important;transition-duration:2s}
 #dim{position:absolute;inset:0;background:#020c10;opacity:0;pointer-events:none;transition:opacity 2.2s}
 .embers #dim{opacity:.66}
+.petalnight.sky #petals{visibility:visible}
 #flash{background:#fff4dc;opacity:0}
 .edge{position:fixed;inset-inline:0;top:0;height:6px;background-color:#03171d}
 .edge.low{top:auto;bottom:0;background-color:#061b21}
@@ -47,10 +48,10 @@ body.day{background-color:#4fb3b8}
 #lanterns div{position:absolute;top:var(--fire);width:58px;margin-left:-29px;opacity:0;animation:rise-away 11s cubic-bezier(.4,.1,.6,1) var(--at) both}
 #lanterns svg{display:block;filter:none}
 
-.name{font-family:Rakkas,"Readex Pro",serif;font-weight:400;line-height:1.16;text-wrap:balance;overflow-wrap:anywhere}
+.name{font-family:Rakkas,"Readex Pro",serif;font-weight:400;line-height:var(--lead,1.16);text-wrap:balance;overflow-wrap:anywhere}
 #intro{position:absolute;inset-inline:20px;top:19%;text-align:center;transition:opacity .8s,transform 1.2s var(--ease);animation:rise 1.8s .2s var(--ease) both}
 #intro p{font-size:20px;color:#cfe9df}
-#intro .name{font-size:var(--name);padding-top:.14em;transition:opacity 1.6s;opacity:.5}
+#intro .name{font-size:var(--name);padding:var(--above,.14em) 0 var(--below,0);transition:opacity 1.6s;opacity:.5}
 .flame #intro .name{opacity:1}
 .show #intro,.sun #intro,.day #intro{opacity:0;transform:translateY(-24px);animation:none;visibility:hidden;transition:opacity .8s,transform 1.2s,visibility 0s 1s}
 
@@ -61,6 +62,12 @@ body.day{background-color:#4fb3b8}
 .embers #spark,.flame #spark{visibility:visible;pointer-events:auto}
 .flame #spark{cursor:grab}
 #spark:focus-visible{outline:3px solid #fff3dc;outline-offset:-14px}
+#notice{position:absolute;inset-inline:24px;bottom:max(1.4%,calc(env(safe-area-inset-bottom) - 8px));text-align:center;font-size:13.5px;line-height:1.5;color:#cfe9df;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
+.embers #notice{opacity:.92}
+#count{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);direction:rtl;margin-top:clamp(12px,3vh,30px);font-size:14px;line-height:1.4;color:#cfe9df}
+#count span{min-width:46px}
+#count b{display:block;font:400 clamp(28px,4.4vh,40px)/1.15 Rakkas,serif;color:#ffd99a}
+#count p{font-size:19px;color:#ffd99a}
 #up{position:absolute;left:50%;width:34px;margin-left:-17px;pointer-events:none;visibility:hidden;transform:translateY(-100%)}
 .flame #up,.sun #up{visibility:visible}
 #up i{display:block;width:20px;height:20px;margin:-5px auto;border:solid #ffe2a8;border-width:3px 0 0 3px;border-radius:3px 0 0;transform:rotate(45deg);opacity:0;animation:up 1.5s ease-in-out infinite}
@@ -71,6 +78,7 @@ body.day{background-color:#4fb3b8}
 .wipe #swipe{visibility:visible;animation:swipe 2s ease-in-out infinite}
 #hint{position:absolute;inset-inline:26px;bottom:max(4.5%,calc(env(safe-area-inset-bottom) + 6px));text-align:center;font-size:19px;font-weight:500;line-height:1.6;pointer-events:none;text-wrap:balance;text-shadow:0 1px 10px #03171d,0 0 3px #03171d;transition:opacity .6s}
 .wipe #hint{bottom:auto;top:55%}
+.embers #hint{bottom:calc(max(1.4%,env(safe-area-inset-bottom) - 8px) + 47px)}
 .show:not(.wipe):not(.sky) #hint,.day #hint{opacity:0;visibility:hidden}
 #whisper{position:absolute;inset-inline:30px;top:60%;text-align:center;font-size:clamp(20px,3vh,28px);font-weight:500;line-height:1.75;text-wrap:balance;pointer-events:none;text-shadow:0 1px 14px #06343b;opacity:0;transition:opacity 1s}
 .sky #whisper{opacity:1}
@@ -80,7 +88,7 @@ body.day{background-color:#4fb3b8}
 #card{position:absolute;inset-inline:20px;top:max(6%,calc(env(safe-area-inset-top) + 44px));text-align:center;color:var(--ink);visibility:hidden}
 #card>*{max-width:34em;margin-inline:auto}
 #greeting{font-size:calc(clamp(20px,2.9vh,27px)*var(--k,1));font-weight:500;line-height:1.5}
-#card .name{font-size:var(--name);padding:.1em 0 .2em;color:#b5322b;opacity:0;transition:opacity .9s}
+#card .name{font-size:var(--name);padding:calc(var(--above,.1em) + 7px) 0 var(--below,.2em);color:#b5322b;opacity:0;transition:opacity .9s}
 #lines{display:grid;gap:calc(5px*var(--k,1));margin-top:calc(5px*var(--k,1));font-size:max(14.5px,calc(clamp(16.5px,2.3vh,21px)*var(--k,1)));font-weight:500;line-height:calc(1.2 + .42*var(--k,1));text-wrap:balance}
 #sign{font:400 calc(clamp(25px,3.6vh,34px)*var(--k,1))/1.4 Rakkas,serif;margin-top:calc(6px*var(--k,1));opacity:0;clip-path:inset(-10% -5% -10% 100%);transition:clip-path 1.4s var(--ease),opacity .3s}
 .wide #card{inset-inline:29%}
@@ -104,25 +112,33 @@ body.day{background-color:#4fb3b8}
 #wish{position:absolute;left:50%;width:max-content;max-width:min(calc(100% - 32px),30em);bottom:calc(max(3%,env(safe-area-inset-bottom) + 4px) + 60px);padding:9px 20px;border-radius:16px;background:#fffaf0;box-shadow:0 6px 18px rgba(120,44,40,.22);text-align:center;color:#5b2027;font-size:clamp(16.5px,2.2vh,20px);font-weight:500;line-height:1.6;text-wrap:balance;opacity:0;transform:translate(-50%,14px) scale(.94);transition:opacity .25s,transform .5s var(--ease);pointer-events:none}
 .wished #wish{opacity:1;transform:translate(-50%,0)}
 #wish.last{background:#b5322b;color:#fff6e4}
-#keep{position:absolute;left:50%;bottom:max(3%,calc(env(safe-area-inset-bottom) + 4px));transform:translate(-50%,80px);min-height:48px;padding:6px 26px;border:0;border-radius:24px;background:#0b4f57;color:#fff8ea;font:500 17px "Readex Pro",sans-serif;cursor:pointer;opacity:0;visibility:hidden;transition:transform .9s var(--ease),opacity .6s}
-.end #keep{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto}
-.done #keep{animation:nudge 2.4s ease-in-out 6s 3}
-#keep:focus-visible{outline:3px solid #fff8ea;outline-offset:2px}
+#ending{position:absolute;inset-inline:12px;display:flex;justify-content:center;gap:8px;bottom:max(3%,calc(env(safe-area-inset-bottom) + 4px));transform:translateY(80px);opacity:0;visibility:hidden;transition:transform .9s var(--ease),opacity .6s}
+#ending button{min-height:48px;padding:6px 20px;border:0;border-radius:24px;background:#0b4f57;color:#fff8ea;font:500 16.5px "Readex Pro",sans-serif;white-space:nowrap;cursor:pointer}
+@media (max-width:350px){#ending button{padding:6px 13px;font-size:15.5px}}
+#ending #answer{background:#b5322b}
+.end #ending{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.done #answer{animation:nudge 2.4s ease-in-out 6s 3}
+#ending button:focus-visible{outline:3px solid #fff8ea;outline-offset:2px}
 
 dialog{margin:auto;padding:0;border:0;border-radius:24px;background:#fff6e6;color:#0b3a41;width:min(420px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-dialog>div{display:grid;gap:9px;padding:18px 20px 20px;text-align:center}
+dialog>div,dialog>form{display:grid;gap:9px;padding:18px 20px 20px;text-align:center}
 dialog[open]{animation:pop .5s var(--ease)}
 dialog::backdrop{background:rgba(6,40,48,.55)}
 dialog h2{font:400 32px/1.3 Rakkas,serif;color:#b5322b}
 #picture{display:block;margin:auto;height:min(46vh,430px);aspect-ratio:9/16;border-radius:14px;background:#ffd9b0;box-shadow:0 8px 24px rgba(120,44,40,.25);-webkit-touch-callout:default}
 dialog label{font-weight:500;font-size:16.5px}
-#own{width:100%;resize:none;border:1.5px solid #d9b893;border-radius:12px;background:#fffdf8;color:inherit;font:400 17px/1.5 "Readex Pro",sans-serif;padding:8px 12px;user-select:text;-webkit-user-select:text}
+#own,#words{width:100%;resize:none;border:1.5px solid #d9b893;border-radius:12px;background:#fffdf8;color:inherit;font:400 17px/1.5 "Readex Pro",sans-serif;padding:8px 12px;user-select:text;-webkit-user-select:text}
 .small{font-size:14px;color:#51696a}
 .row{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 .row button{min-height:48px;border:0;border-radius:12px;background:#0b4f57;color:#fff8ea;font:500 17px "Readex Pro",sans-serif;cursor:pointer}
 .row button:disabled{opacity:.55}
-#close{background:#f6dcb8;color:#0b3a41}
-#memoryTitle{outline:0!important}
+/* Near the top, so the keyboard and the address bar never cover the send button. */
+#reply{margin-top:max(8px,min(12vh,90px))}
+@media (pointer:coarse){#reply{margin-top:max(8px,env(safe-area-inset-top))}}
+#replyNote:empty{display:none}
+#words{font-size:18px;line-height:1.7}
+.quiet.quiet{background:#f6dcb8;color:#0b3a41}
+#memoryTitle,#replyTitle{outline:0!important}
 dialog :focus-visible{outline:3px solid #e4553f;outline-offset:2px}
 
 nav{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:8px;display:flex;flex-direction:row-reverse}
@@ -149,6 +165,6 @@ nav svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap
 @keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.45)}}
 @keyframes fall{from{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--x),52vh) rotate(190deg) rotateY(160deg)}to{transform:translate(0,112vh) rotate(400deg) rotateY(320deg)}}
 @keyframes rise-away{0%{opacity:0;transform:scale(calc(var(--s)*.5))}12%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),-92vh) scale(var(--s))}}
-@keyframes nudge{50%{transform:translate(-50%,-6px) scale(1.05)}}
+@keyframes nudge{50%{transform:translateY(-6px) scale(1.05)}}
 @keyframes pop{from{opacity:0;transform:translateY(30px) scale(.94)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}canvas.dawn,#card>*{transition-duration:1s!important}}

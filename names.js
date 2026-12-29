@@ -152,9 +152,34 @@ const NAMES = [
   ['يوسف إبراهيم إسماعيل إسحاق يعقوب موسى عيسى سليمان داود زكريا أيوب يونس نوح هارون إلياس', '', 'اسم نبيّ', 'اسم حمله نبيّ كريم، وأهلك أحبّوك كثيرًا حين اختاروه لك.'],
 ];
 
+// What the night draws under a name (nightscenes.js). A name brings its whole row with it;
+// rows that are not here get shooting stars.
+const SCENES = {
+  light: 'نور منيرة منار موضي لمى',
+  life: 'يحيى أفنان وليد أمل جابر زياد عمر فاطمة',
+  fruit: 'جنى ثامر فالح شهد عوض صابر نوال',
+  caravan: 'سالم هادي ساري رائد هند عاصم عايد حنين شوق مساعد',
+  mercy: 'عبدالرحمن عبدالكريم حنان عبدالسلام عبداللطيف سكينة ندى مبارك',
+  meadow: 'رغد ليان روضة زينب هاني صالح لين',
+  gazelle: 'ريم شادن مها أروى العنود',
+  star: 'سهيل نجم نايف سماء خالد محمد أحمد عبدالله وسام فائز وعد نبيل',
+  cluster: 'ثريا وئام',
+  moon: 'بدر قمر ليلى مريم أحلام وسن',
+  crescent: 'هلال',
+  halo: 'هالة',
+  rain: 'غيث غدير جود ريان بلال',
+  falcon: 'صقر هيثم عبدالعزيز ماجد سلطان همام حمزة منصور',
+  doves: 'هديل رنيم فرحان سارة شادي بسام وفي',
+  pearl: 'دانة لجين عزيز الجوهرة غالي نادر صافي أميرة',
+  harbour: 'بندر معاذ أمين ناصر',
+  embers: 'سمر حاتم مشعل أنس خليل سلوى فاضل',
+  daybreak: 'شروق نهار سحر سعد بشير',
+  petals: 'ورد عبير',
+};
 const plain = (s) => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 const BOOK = new Map();
-NAMES.forEach(([men, women, meaning, text]) => [[men, 'm'], [women, 'f']].forEach(([list, g]) => list.split(' ').filter(Boolean).forEach((n) => BOOK.set(plain(n), { g, meaning, text }))));
+NAMES.forEach(([men, women, meaning, text]) => [[men, 'm'], [women, 'f']].forEach(([list, g]) => list.split(' ').filter(Boolean).forEach((n) => BOOK.set(plain(n), { g, meaning, text, row: text }))));
+const DRAWN = new Map(Object.entries(SCENES).flatMap(([kind, list]) => list.split(' ').map((n) => [BOOK.get(plain(n))?.row, kind])));
 
 // What comes before the name itself: «خالتي نورة», «الدكتور سالم».
 const BEFORE = new Set('حبيبتي حبيبي زوجتي زوجي خطيبتي عزيزتي عزيزي غاليتي الغالية الغالي أختي أخي أخوي خالتي خالي عمتي عمي جدتي جدي بنتي ابنتي ابني ولدي العم الخال العمة الخالة الدكتور الدكتورة دكتور دكتورة الأستاذ الأستاذة أستاذ أستاذة المهندس المهندسة الشيخ'.split(' ').map(plain));
@@ -169,5 +194,7 @@ export function nameSentence(name, gender) {
   const hit = gender === 'p' ? null : find(name);
   return hit?.text.replace(/\{([^|}]*)\|([^}]*)\}/g, gender === 'f' ? '$2' : '$1');
 }
+/** Which scene the night draws for this name. */
+export const nameScene = (name, gender) => (gender !== 'p' && DRAWN.get(find(name)?.row)) || 'meteors';
 export const nameGender = (name) => find(name)?.g;
 export const nameMeaning = (name) => find(name)?.meaning;

@@ -25,6 +25,9 @@ li{background:#fffdf8;border-radius:18px;padding:14px 16px 16px;display:grid;gap
 .opts select{margin-top:2px;color:#0b3a41;font-size:16px;height:46px}
 p.sky{margin:0;font-size:16px;line-height:1.65;color:#0b3a41}
 .meaning{margin:-6px 0 0;font-size:14px;color:#51696a}
+.msgtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#51696a}
+.other{background:none;color:#0b4f57;font-size:14px;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.text{font-size:16px;line-height:1.7;field-sizing:content;min-height:7em}
 summary{cursor:pointer;font-size:15px;padding:6px 0;color:#0b4f57}
 .link{margin:0;font-size:13.5px;color:#51696a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .acts{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}.acts>*{padding-inline:8px}
@@ -32,3 +35,4 @@ summary{cursor:pointer;font-size:15px;padding:6px 0;color:#0b4f57}
 #empty{text-align:center;color:#51696a;padding:30px 0}
 #toast{position:fixed;inset-inline:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:max-content;max-width:90vw;background:#0b3a41;color:#fff8ea;padding:10px 20px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
+.see.all{margin-top:22px}

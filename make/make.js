@@ -1,5 +1,6 @@
 import { FEMININE_FIRST, cardText, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
 import { nameMeaning } from '../names.js';
+import { message, messageText } from './messages.js';
 
 const KEY = 'newyear-2027';
 const $ = (id) => document.getElementById(id);
@@ -12,7 +13,6 @@ try { people = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* start e
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch { /* private mode */ } };
 
 const link = (p, base = home) => `${base}#${encodeCard(p)}`;
-const message = (p) => `${cleanName(p.name)}، ${{ m: 'هذه لك، افتحها', f: 'هذه لكِ، افتحيها', p: 'هذه لكم، افتحوها' }[p.gender]}:\n${link(p)}`;
 
 let timer;
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
@@ -35,6 +35,8 @@ function row(p) {
     q('.sky').textContent = `في السماء: ${cardText({ ...p, name: cleanName(p.name) }).whisper}`;
     const meaning = nameMeaning(p.name);
     q('.meaning').textContent = meaning ? `معنى الاسم: ${meaning}` : 'لا توجد جملة خاصة بهذا الاسم، فتظهر الجملة العامة.';
+    if (document.activeElement !== q('.text')) q('.text').value = messageText(p);
+    q('.other').textContent = p.text ? 'ارجع إلى الرسالة الجاهزة' : 'رسالة أخرى';
     q('.see').href = link(p, here);
     li.classList.toggle('sent', !!p.sent);
     q('.send').textContent = p.sent ? 'أُرسلت' : 'أرسل';
@@ -45,12 +47,15 @@ function row(p) {
   q('.gender').addEventListener('change', (e) => { p.gender = e.target.value; p.fixed = true; sync(); });
   q('.relation').addEventListener('change', (e) => { p.relation = e.target.value; if (!p.fixed && FEMININE_FIRST.includes(p.relation)) { p.gender = 'f'; q('.gender').value = 'f'; } sync(); });
   q('.custom').addEventListener('input', (e) => { p.custom = e.target.value; sync(); });
+  q('.text').addEventListener('input', (e) => { p.text = e.target.value; sync(); });
+  q('.text').addEventListener('blur', sync);
+  q('.other').addEventListener('click', () => { q('.text').blur(); if (p.text) p.text = ''; else p.turn = (p.turn || 0) + 1; sync(); });
   q('.del').addEventListener('click', () => { people = people.filter((x) => x !== p); save(); render(); });
-  q('.copy').addEventListener('click', () => copy(message(p), 'نُسخت الرسالة مع الرابط'));
+  q('.copy').addEventListener('click', () => copy(message(p, home), 'نُسخت الرسالة مع الرابط'));
   q('.send').addEventListener('click', async () => {
     if (navigator.share) {
-      try { await navigator.share({ text: message(p) }); } catch { return; }
-    } else window.open(`https://wa.me/?text=${encodeURIComponent(message(p))}`, '_blank', 'noopener');
+      try { await navigator.share({ text: message(p, home) }); } catch { return; }
+    } else window.open(`https://wa.me/?text=${encodeURIComponent(message(p, home))}`, '_blank', 'noopener');
     p.sent = true; sync();
   });
   sync();

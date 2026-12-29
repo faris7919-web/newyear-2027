@@ -48,6 +48,7 @@
   <section id="intro">
     <p id="tonight"></p>
     <h1 class="name"></h1>
+    <div id="count" role="timer" aria-live="off"></div>
   </section>
 
   <button id="spark" type="button" aria-describedby="hint">
@@ -56,6 +57,7 @@
   <div id="up" aria-hidden="true"><i></i><i></i><i></i></div>
   <div id="swipe" aria-hidden="true"></div>
   <p id="hint" aria-live="polite"></p>
+  <p id="notice"></p>
   <p id="whisper" aria-live="polite"></p>
 
   <section id="card">
@@ -65,8 +67,18 @@
     <p id="sign"></p>
   </section>
   <p id="wish" aria-live="polite"></p>
-  <button id="keep" type="button">احتفظ بالذكرى</button>
+  <div id="ending"><button id="answer" type="button"></button><button id="keep" type="button">احتفظ بالذكرى</button></div>
 </main>
+
+<dialog id="reply" aria-labelledby="replyTitle">
+  <form>
+    <h2 id="replyTitle" tabindex="-1" autofocus></h2>
+    <label for="words"></label>
+    <textarea id="words" rows="4" maxlength="500"></textarea>
+    <p class="small" id="replyNote" role="status"></p>
+    <div class="row"><button id="send" type="submit">أرسل الرد</button><button id="back" class="quiet" type="button">رجوع</button></div>
+  </form>
+</dialog>
 
 <dialog id="memory" aria-labelledby="memoryTitle">
   <div>
@@ -75,7 +87,7 @@
     <label for="own"></label>
     <textarea id="own" rows="2" maxlength="90" enterkeyhint="done"></textarea>
     <p class="small">تُكتب على البطاقة فقط، ولا تصل إلى أحد من الموقع.</p>
-    <div class="row"><button id="save" type="button">احفظ البطاقة</button><button id="close" type="button">رجوع</button></div>
+    <div class="row"><button id="save" type="button">احفظ البطاقة</button><button id="close" class="quiet" type="button">رجوع</button></div>
   </div>
 </dialog>
 
