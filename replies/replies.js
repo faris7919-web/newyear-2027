@@ -31,7 +31,7 @@ onAuthStateChanged(auth, (user) => {
   stop = onSnapshot(query(collection(db, 'events'), orderBy('at', 'desc'), limit(3000)), (all) => {
     $('state').textContent = 'تتحدّث الصفحة وحدها كلما فتح أحد تهنئته أو كتب لك.';
     $('inside').hidden = false;
-    draw(all.docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().at?.toDate() })));
+    draw(all.docs.map((d) => ({ id: d.id, ...d.data(), link: d.data().link.replace(/h$/, 'z'), at: d.data().at?.toDate() })));
   }, (e) => {
     $('state').textContent = e.code === 'permission-denied' ? 'هذا الحساب ليس حساب فارس. ادخل بالحساب الصحيح.' : 'لم تُفتح الردود. تأكد من الإنترنت ثم حدّث الصفحة.';
     if (e.code === 'permission-denied') $('enter').hidden = false;

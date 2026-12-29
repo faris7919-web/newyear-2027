@@ -90,7 +90,7 @@ async function finale(id) {
     if (calm || !fx) return;
     for (let i = 0; i < 9; i++) {
       const x = W * (0.12 + Math.random() * 0.76), y = H * (0.12 + Math.random() * 0.4);
-      if (card.relation === 'h' && i % 2) fx.heart(x, y, 0.7, ['#d32f55', '#ff8aa3']); else fx.confetti(x, y, 44);
+      if (card.relation === 'z' && i % 2) fx.heart(x, y, 0.7, ['#d32f55', '#ff8aa3']); else fx.confetti(x, y, 44);
       sound.boom(0.3);
       await wait(0.34, id);
     }
@@ -103,9 +103,9 @@ function say(t, last = false) {
   sayTimer = setTimeout(() => { $('wish').textContent = t; $('wish').classList.toggle('last', last); body.classList.add('wished'); }, 240);
 }
 
-/** Rose petals for a sweetheart, white jasmine for someone dear. */
+/** Rose petals for someone dear. */
 function makePetals() {
-  const kind = { h: ['#e0476b', '#f27a94', '#c9304f'], z: ['#fffdf5', '#fff3d6', '#ffffff'] }[card.relation] || (scene === 'petals' && ['#f27a94', '#fff3d6', '#e0476b']);
+  const kind = { z: ['#e0476b', '#f27a94', '#fff3d6'] }[card.relation] || (scene === 'petals' && ['#f27a94', '#fff3d6', '#e0476b']);
   $('petals').replaceChildren(...(kind && !calm ? Array.from({ length: 22 }, (_, i) => {
     const p = document.createElement('i');
     const s = 9 + Math.random() * 10;
@@ -240,7 +240,7 @@ function namePoints() {
     const size = fit(lines);
     c.font = `${size}px Rakkas`;
     lines.forEach((l, i) => c.fillText(l, W / 2, H * 0.33 + (i - (lines.length - 1) / 2) * size * 1.12));
-  }, card.relation === 'h' ? LIGHTS.love : LIGHTS.name, budget(), 2.3, 'n');
+  }, card.relation === 'z' ? LIGHTS.love : LIGHTS.name, budget(), 2.3, 'n');
 }
 
 // ---- The journey --------------------------------------------------------------------
@@ -255,7 +255,7 @@ function flash(v) { $('flash').animate([{ opacity: v }, { opacity: 0 }], { durat
 function firework(x = W * (0.12 + Math.random() * 0.76), y = H * (0.1 + Math.random() * 0.42), quick = 0.8) {
   sound.whoosh(quick * 0.9);
   fx.rocket(W * (0.3 + Math.random() * 0.4), H * 0.95, x, y, quick, () => {
-    if (card.relation === 'h' && Math.random() < 0.45) fx.heart(x, y, 0.55 + Math.random() * 0.3);
+    if (card.relation === 'z' && Math.random() < 0.45) fx.heart(x, y, 0.55 + Math.random() * 0.3);
     else fx.burst(x, y, { power: 0.55 + Math.random() * 0.4, n: 90, kind: ['peony', 'ring', 'willow'][(Math.random() * 3) | 0] });
     sound.boom(0.55);
   });
@@ -305,7 +305,7 @@ async function show(from) {
 
     // The name, and one sentence only for its owner. Touches answer with fireworks.
     flash(0.35); sound.boom(1.3);
-    if (card.relation === 'h') fx.heart(cx, cy, 1.5); else fx.burst(cx, cy, { n: 170, power: 1.2, kind: 'ring' });
+    if (card.relation === 'z') fx.heart(cx, cy, 1.5); else fx.burst(cx, cy, { n: 170, power: 1.2, kind: 'ring' });
     fx.form(namePoints(), { kick: 1 });
     words($('whisper'), text.whisper, 0, 0.2);
     stage = 'sky'; mark('show sky'); hint(text.guide.sky);

@@ -10,6 +10,8 @@ const home = local ? SITE_URL : here;
 
 let people = [];
 try { people = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* start empty */ }
+// Names saved while «حبيبة» was a choice.
+people.forEach((p) => { if (p.relation === 'h') p.relation = 'z'; });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch { /* private mode */ } };
 
 const link = (p, base = home) => `${base}#${encodeCard(p)}`;

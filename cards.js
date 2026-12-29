@@ -7,15 +7,14 @@ export const SITE_URL = 'https://faris7919-web.github.io/newyear-2027/';
 
 export const RELATIONS = {
   f: 'صديق',
-  h: 'حبيبة',
-  z: 'عزيزة',
+  z: 'غالية',
   a: 'من الأهل',
   p: 'والد أو والدة',
   w: 'زميل عمل',
   g: 'معرفة',
 };
 /** Texts written for a woman first; choosing one switches the wording to feminine. */
-export const FEMININE_FIRST = 'hz';
+export const FEMININE_FIRST = 'z';
 
 // Each card speaks four times: a whisper at night, a letter at dawn, a wish in every
 // balloon, and one last line. {male|female|group}
@@ -29,23 +28,14 @@ const LETTERS = {
     ],
     last: 'مهما تغيّرت السنوات، {مكانك|مكانك|مكانكم} عندي لا يتغيّر.',
   },
-  h: {
-    whisper: 'بحثتُ عن نجمة أهديها {لكَ|لكِ|لكم}، فوجدتُ السماء كلها {تشبهك|تشبهك|تشبهكم}.',
-    lines: [
-      'مرّت سنة، وأجمل ما فيها أنها مرّت {معك|معك|معكم}.',
-      'في زحام الأيام {كنتَ|كنتِ|كنتم} راحتي، وفي صمتها {كنتَ|كنتِ|كنتم} الكلام كله.',
-      'لا أريد من ٢٠٢٧ إلا {صوتك|صوتك|صوتكم} أول النهار، و{ضحكتك|ضحكتك|ضحكتكم} آخره.',
-    ],
-    last: 'لو عادت السنوات كلها، {لاخترتك|لاخترتك|لاخترتكم} في كل واحدة منها.',
-  },
   z: {
     whisper: 'بعض الأسماء يبتسم القلب حين يسمعها، و{اسمك|اسمك|اسمكم} منها.',
     lines: [
-      'تمرّ الأيام على الجميع، و{بوجودك|بوجودك|بوجودكم} تمرّ أجمل.',
-      'قد لا أقولها كثيرًا، لكن {قدرك|قدرك|قدركم} عندي كبير، لا تنقصه مسافة ولا وقت.',
-      'أتمنى {لك|لك|لكم} سنة تشبه {قلبك|قلبك|قلوبكم}: هادئة وجميلة، ولا يدخلها إلا الخير.',
+      'الناس كثير، والغالون قليل، و{أنتَ|أنتِ|أنتم} من القليل الذي لا يتكرر.',
+      'أكثر ما أقدّره {فيك أن قلبك طيب|فيكِ أن قلبك طيب|فيكم أن قلوبكم طيبة} في كل وقت، لا في المناسبات وحدها.',
+      'أتمنى {لك سنة تعطيك مثل ما تعطي غيرك، وتفرح|لك سنة تعطيك مثل ما تعطين غيرك، وتفرحين|لكم سنة تعطيكم مثل ما تعطون غيركم، وتفرحون} فيها بكل ما {انتظرتَه|انتظرتِه|انتظرتموه}.',
     ],
-    last: '{ابقَ|ابقي|ابقوا} بخير دائمًا، {فخيرك|فخيرك|فخيركم} يفرحني.',
+    last: '{غلاك|غلاك|غلاكم} عندي لا يحتاج إلى مناسبة.',
   },
   a: {
     whisper: 'مهما ابتعدت الطرق، كلها تعود {إليك|إليك|إليكم}.',
@@ -94,7 +84,7 @@ const WISHES = [
   ['نجاح', 'يوم {تلتفت|تلتفتين|تلتفتون} فيه إلى الوراء و{تقول|تقولين|تقولون}: كان التعب يستحق.'],
   ['لَمّة', 'مجلس لا ينقصه أحد ممن {تحب|تحبين|تحبون}.'],
 ];
-const OURS = ['نحن', 'عمر طويل نكتبه معًا، صفحة بعد صفحة.'];
+const DEAR = ['غلا', 'غلا يكبر مع الأيام، ولا تنقصه مسافة ولا انشغال.'];
 
 // What the screen asks the guest to do.
 const GUIDE = {
@@ -121,7 +111,7 @@ export const fill = (text, g) => text.replace(/\{([^}]*)\}/g, (_, s) => s.split(
 
 export function cardText({ name, gender, relation, custom }) {
   const letter = LETTERS[relation];
-  const wishes = relation === 'h' ? [...WISHES.slice(0, 4), OURS] : WISHES;
+  const wishes = relation === 'z' ? [...WISHES.slice(0, 4), DEAR] : WISHES;
   return {
     greeting: fill(GREETING, gender),
     whisper: nameSentence(name, gender) ?? fill(letter.whisper, gender),
@@ -175,7 +165,9 @@ export function encodeCard({ name, gender, relation, custom }) {
 export function decodeCard(hash) {
   const [name = '', kind = '', custom = ''] = hash.replace(/^#/, '').split('.');
   const gender = kind[0] in FORMS ? kind[0] : 'p';
-  const relation = kind[1] in RELATIONS ? kind[1] : 'g';
+  // Links made before the two texts became one end in h; they open the same card as z.
+  const asked = kind[1] === 'h' ? 'z' : kind[1];
+  const relation = asked in RELATIONS ? asked : 'g';
   let raw = name;
   try { raw = decodeURIComponent(name); } catch { /* keep as typed */ }
   const decoded = cleanName(unpack(raw));
@@ -204,8 +196,7 @@ export function guessGender(name) {
 /** A sensible first choice of text: parents and relatives are recognised by what he calls them. */
 export function guessRelation(name) {
   const first = cleanName(name).split(' ')[0];
-  if (has('حبيبتي حبيبي زوجتي زوجي خطيبتي خطيبي', first)) return 'h';
-  if (has('عزيزتي عزيزي غاليتي', first)) return 'z';
+  if (has('حبيبتي حبيبي زوجتي زوجي خطيبتي خطيبي عزيزتي عزيزي غاليتي الغالية الغالي', first)) return 'z';
   if (has('أمي امي أبوي ابوي أبي والدي والدتي الوالد الوالدة', first)) return 'p';
   if (has('أخوي أخي اخوي أختي اختي عمي عمتي خالي خالتي جدي جدتي بنتي ابنتي ولدي ابني عائلة أهلي اهلي العم الخال', first)) return 'a';
   return 'f';
