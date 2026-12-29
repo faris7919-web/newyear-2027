@@ -39,7 +39,7 @@ function row(p) {
     q('.meaning').textContent = meaning ? `معنى الاسم: ${meaning}` : 'لا توجد جملة خاصة بهذا الاسم، فتظهر الجملة العامة.';
     if (document.activeElement !== q('.text')) q('.text').value = messageText(p);
     q('.other').textContent = p.text ? 'ارجع إلى الرسالة الجاهزة' : 'رسالة أخرى';
-    q('.see').href = link(p, here);
+    q('.see').href = link(p, `${here}?see`);
     li.classList.toggle('sent', !!p.sent);
     q('.send').textContent = p.sent ? 'أُرسلت' : 'أرسل';
     save();

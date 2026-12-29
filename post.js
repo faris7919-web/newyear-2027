@@ -1,5 +1,5 @@
 // Sends three things to the owner: the card was opened, it was finished, and a reply.
-// The card says so on its first screen. No location, address or device details are recorded.
+// No location, address or device details are recorded.
 import { KEY, PROJECT } from './project.js';
 
 const BASE = `projects/${PROJECT}/databases/(default)/documents`;
@@ -8,12 +8,10 @@ const id = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => l
 let visit = id(12);
 export const newVisit = () => { visit = id(12); };
 
-/** The owner's own previews are not visits: his list of names lives in this same browser. */
+/** «شاهد» on the owner's pages adds ?see, so looking at a card is not counted as its guest opening it. */
 function silent() {
-  try {
-    if (localStorage.getItem('newyear-test')) return false;
-    if (JSON.parse(localStorage.getItem('newyear-2027'))?.length) return true;
-  } catch { /* private mode */ }
+  if (location.search === '?see') return true;
+  try { if (localStorage.getItem('newyear-test')) return false; } catch { /* private mode */ }
   return /^(localhost|127\.|192\.168\.|10\.|\[)/.test(location.hostname);
 }
 

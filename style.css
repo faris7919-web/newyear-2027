@@ -62,8 +62,6 @@ body.day{background-color:#4fb3b8}
 .embers #spark,.flame #spark{visibility:visible;pointer-events:auto}
 .flame #spark{cursor:grab}
 #spark:focus-visible{outline:3px solid #fff3dc;outline-offset:-14px}
-#notice{position:absolute;inset-inline:24px;bottom:max(1.4%,calc(env(safe-area-inset-bottom) - 8px));text-align:center;font-size:13.5px;line-height:1.5;color:#cfe9df;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
-.embers #notice{opacity:.92}
 #count{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);direction:rtl;margin-top:clamp(12px,3vh,30px);font-size:14px;line-height:1.4;color:#cfe9df}
 #count span{min-width:46px}
 #count b{display:block;font:400 clamp(28px,4.4vh,40px)/1.15 Rakkas,serif;color:#ffd99a}
@@ -78,7 +76,6 @@ body.day{background-color:#4fb3b8}
 .wipe #swipe{visibility:visible;animation:swipe 2s ease-in-out infinite}
 #hint{position:absolute;inset-inline:26px;bottom:max(4.5%,calc(env(safe-area-inset-bottom) + 6px));text-align:center;font-size:19px;font-weight:500;line-height:1.6;pointer-events:none;text-wrap:balance;text-shadow:0 1px 10px #03171d,0 0 3px #03171d;transition:opacity .6s}
 .wipe #hint{bottom:auto;top:55%}
-.embers #hint{bottom:calc(max(1.4%,env(safe-area-inset-bottom) - 8px) + 47px)}
 .show:not(.wipe):not(.sky) #hint,.day #hint{opacity:0;visibility:hidden}
 #whisper{position:absolute;inset-inline:30px;top:60%;text-align:center;font-size:clamp(20px,3vh,28px);font-weight:500;line-height:1.75;text-wrap:balance;pointer-events:none;text-shadow:0 1px 14px #06343b;opacity:0;transition:opacity 1s}
 .sky #whisper{opacity:1}

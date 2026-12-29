@@ -51,7 +51,6 @@ function fillCard() {
   $('keep').textContent = text.guide.keep;
   $('save').textContent = text.guide.save;
   $('memoryTitle').textContent = text.guide.memory;
-  $('notice').textContent = text.guide.notice;
   $('answer').textContent = text.guide.reply;
   $('replyTitle').textContent = text.guide.reply;
   document.querySelector('label[for=words]').textContent = text.guide.words;
@@ -326,7 +325,7 @@ async function dawn(id) {
   stage = 'dawn';
   mark(); body.classList.add('day');
   lift(1, false); tint('day');
-  sound.setFire(0.05); sound.morning(true);
+  sound.setFire(0.1); sound.morning(true);
   try {
     if (fx && !calm) { fx.touch = null; await wait(1.5, id); settle(); await wait(1.5, id); } else await wait(0.4, id);
     body.classList.add('read');
@@ -372,7 +371,7 @@ function restart() {
   lift(0, false); tint('dark'); hint(text.guide.ember);
   $('lanterns').replaceChildren(); $('whisper').replaceChildren();
   all('.balloon').forEach((o) => { o.setAttribute('aria-pressed', 'false'); o.classList.remove('opened'); });
-  sound.setFire(0.06); sound.morning(false);
+  sound.setFire(0.12); sound.morning(false);
 }
 
 // ---- Fingers ---------------------------------------------------------------------------

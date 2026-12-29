@@ -17,7 +17,7 @@ const digits = (n) => new Intl.NumberFormat('ar-u-nu-arab').format(n);
 /** Which link it came from, with the relation it was made for. */
 function from(link) {
   const p = make('p', 'when', `من رابط ${RELATIONS[decodeCard(link).relation]}: `);
-  const a = Object.assign(make('a', '', `#${link}`), { href: `../#${link}`, dir: 'ltr' });
+  const a = Object.assign(make('a', '', `#${link}`), { href: `../?see#${link}`, dir: 'ltr' });
   p.append(a);
   return p;
 }
@@ -58,8 +58,12 @@ function draw(events) {
   }));
   $('people').replaceChildren(...people.map((p) => {
     const li = document.createElement('li');
+    const wipe = make('button', '', 'امسح الزيارات');
+    wipe.addEventListener('click', () => {
+      if (confirm(`تُمسح زيارات ${p.name} نهائيًا، كأن الرابط لم يُفتح. الردود لا تتأثر.`)) events.filter((e) => e.type !== 'reply' && e.link === p.link).forEach((e) => deleteDoc(doc(db, 'events', e.id)));
+    });
     const times = p.visits === 1 ? 'فتحها مرة واحدة' : p.visits === 2 ? 'فتحها مرتين' : `فتحها ${digits(p.visits)} ${p.visits < 11 ? 'مرات' : 'مرة'}`;
-    li.append(make('strong', '', p.name), make('p', 'when', `أول مرة: ${when(p.first)}`), make('p', 'when', `${p.finished ? 'أكملها إلى آخرها' : 'لم يكملها بعد'}، و${times}`), from(p.link));
+    li.append(make('strong', '', p.name), make('p', 'when', `أول مرة: ${when(p.first)}`), make('p', 'when', `${p.finished ? 'أكملها إلى آخرها' : 'لم يكملها بعد'}، و${times}`), from(p.link), wipe);
     return li;
   }));
   $('noReplies').hidden = replies.length > 0;
