@@ -7,6 +7,7 @@ export const SITE_URL = 'https://faris2027.web.app/';
 
 export const RELATIONS = {
   f: 'صديق',
+  o: 'صديق قديم',
   z: 'غالية',
   a: 'من الأهل',
   p: 'والد أو والدة',
@@ -27,6 +28,16 @@ const LETTERS = {
       'أتمنى أن {تعطيك|تعطيك|تعطيكم} ٢٠٢٧ بقدر ما {تعطي|تعطين|تعطون} من {حولك|حولك|حولكم}.',
     ],
     last: 'مهما تغيّرت السنوات، {مكانك|مكانك|مكانكم} عندي لا يتغيّر.',
+  },
+  // Fits a friend he still sees and one the years took away: no blame, no romance.
+  o: {
+    whisper: 'تمرّ السنوات، ويبقى {اسمك|اسمك|اسمكم} من أجمل ما فيها.',
+    lines: [
+      'من الأيام الأولى إلى اليوم، ما زلتُ أبتسم كلما تذكرتُ مواقفنا القديمة.',
+      'قد تأخذنا الدنيا ويقلّ الكلام، لكن العِشرة الطيبة لا تُنسى.',
+      'أتمنى {لك|لك|لكم} سنة جميلة، فيها من الضحك ما يشبه أيام زمان.',
+    ],
+    last: '{الصديق القديم لا يُعوَّض|الصديقة القديمة لا تُعوَّض|الأصدقاء القدامى لا يُعوَّضون}.',
   },
   z: {
     whisper: 'بعض الأسماء يبتسم القلب حين يسمعها، و{اسمك|اسمك|اسمكم} منها.',
@@ -84,6 +95,7 @@ const WISHES = [
   ['نجاح', 'يوم {تلتفت|تلتفتين|تلتفتون} فيه إلى الوراء و{تقول|تقولين|تقولون}: كان التعب يستحق.'],
   ['لَمّة', 'مجلس لا ينقصه أحد ممن {تحب|تحبين|تحبون}.'],
 ];
+const OLD_DAYS = ['ذكريات', 'ذكريات جديدة، بجمال القديمة.'];
 const DEAR = ['غلا', 'غلا يكبر مع الأيام، ولا تنقصه مسافة ولا انشغال.'];
 
 // What the screen asks the guest to do.
@@ -111,7 +123,7 @@ export const fill = (text, g) => text.replace(/\{([^}]*)\}/g, (_, s) => s.split(
 
 export function cardText({ name, gender, relation, custom }) {
   const letter = LETTERS[relation];
-  const wishes = relation === 'z' ? [...WISHES.slice(0, 4), DEAR] : WISHES;
+  const wishes = relation === 'z' ? [...WISHES.slice(0, 4), DEAR] : relation === 'o' ? [...WISHES.slice(0, 4), OLD_DAYS] : WISHES;
   return {
     greeting: fill(GREETING, gender),
     whisper: nameSentence(name, gender) ?? fill(letter.whisper, gender),
