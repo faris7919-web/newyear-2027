@@ -52,7 +52,7 @@ function showOpening(note) {
 async function save(work, failed) {
   try { await work(); } catch { showOpening(failed); }
 }
-const PICKS = [['الأربعاء ١١ الليل', new Date(2026, 11, 30, 23)], ['الأربعاء ١٢ الليل', new Date(2026, 11, 31)]];
+const PICKS = [['الأربعاء ١١ الليل', new Date(2026, 11, 30, 23)], ['١٢ الليل، بداية الخميس', new Date(2026, 11, 31)]];
 $('picks').replaceChildren(...PICKS.filter(([, d]) => d > new Date()).map(([label, d]) => {
   const b = Object.assign(make('button', '', label), { type: 'button' });
   b.addEventListener('click', () => { $('at').value = local(d); });
