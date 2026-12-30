@@ -14,3 +14,14 @@ export async function openingTime() {
 }
 
 export const dayAndTime = (d) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d);
+
+const inArabic = (d, o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', o).format(d);
+/** The way people say it: midnight belongs to the evening before, so nobody comes a day late. */
+export function openingWords(at) {
+  const d = new Date(at), h = d.getHours();
+  const day = new Date(h === 0 ? d - 6 * 3600000 : d);
+  const part = h === 0 || h >= 18 ? 'الليل' : h < 6 ? 'الفجر' : h < 12 ? 'الصباح' : h < 15 ? 'الظهر' : 'العصر';
+  const digits = (n) => new Intl.NumberFormat('ar-u-nu-arab', { minimumIntegerDigits: n > 0 && n < 10 ? 2 : 1 }).format(n);
+  const hour = new Intl.NumberFormat('ar-u-nu-arab').format(h % 12 || 12);
+  return `${inArabic(day, { weekday: 'long' })} ${inArabic(day, { day: 'numeric' })} ${inArabic(day, { month: 'long' })} الساعة ${hour}${d.getMinutes() ? `:${digits(d.getMinutes())}` : ''} ${part}`;
+}

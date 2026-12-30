@@ -5,7 +5,7 @@ import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signO
 import { Timestamp, collection, deleteDoc, doc, getFirestore, limit, onSnapshot, orderBy, query, setDoc } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 import { APP_ID, AUTH_DOMAIN, KEY, PROJECT } from '../project.js';
 import { RELATIONS, cleanName, decodeCard, encodeCard } from '../cards.js';
-import { dayAndTime } from '../opening.js';
+import { dayAndTime, openingWords } from '../opening.js';
 import { summary } from './summary.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,14 +45,14 @@ let opening = null;
 const local = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 function showOpening(note) {
   const shut = opening && opening > new Date();
-  $('openState').textContent = note || (shut ? `مقفلة الآن، وتفتح للجميع ${dayAndTime(opening)}.` : 'مفتوحة الآن لأي أحد عنده الرابط.');
+  $('openState').textContent = note || (shut ? `مقفلة الآن، وتفتح للجميع ${openingWords(opening)}.` : 'مفتوحة الآن لأي أحد عنده الرابط.');
   $('openNow').hidden = !shut;
   if (shut && !note) $('at').value = local(opening);
 }
 async function save(work, failed) {
   try { await work(); } catch { showOpening(failed); }
 }
-const PICKS = [['ليلة الخميس ١١ الليل', new Date(2026, 11, 30, 23)], ['ليلة الخميس ١٢ الليل', new Date(2026, 11, 31)]];
+const PICKS = [['الأربعاء ١١ الليل', new Date(2026, 11, 30, 23)], ['الأربعاء ١٢ الليل', new Date(2026, 11, 31)]];
 $('picks').replaceChildren(...PICKS.filter(([, d]) => d > new Date()).map(([label, d]) => {
   const b = Object.assign(make('button', '', label), { type: 'button' });
   b.addEventListener('click', () => { $('at').value = local(d); });

@@ -36,3 +36,7 @@ summary{cursor:pointer;font-size:15px;padding:6px 0;color:#0b4f57}
 #toast{position:fixed;inset-inline:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:max-content;max-width:90vw;background:#0b3a41;color:#fff8ea;padding:10px 20px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 .see.all{margin-top:22px}
+.opens{margin:6px 0 0;padding:8px 12px;border-radius:10px;background:#f6ead2;font-size:15px;line-height:1.7}
+#when{margin:0 0 16px;line-height:1.8}
+#when:empty{display:none}
+#when a{color:#0b4f57}

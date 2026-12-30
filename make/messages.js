@@ -2,6 +2,7 @@
 // light. Three per relation, so friends who know each other rarely get the same one.
 // {male|female|group}, as in cards.js.
 import { cleanName, encodeCard, fill } from '../cards.js';
+import { openingWords } from '../opening.js';
 
 const MESSAGES = {
   f: [
@@ -63,5 +64,11 @@ export function messageText(p) {
   return `${p.relation === 'p' ? '' : 'هلا '}${name}\n${fill(list[(start + (p.turn || 0)) % list.length], p.gender)}`;
 }
 
+/** While the cards are locked, the message says when they open. */
+export const openingLine = (opens) => (opens > Date.now() ? `الموقع بيفتح ${openingWords(opens)}` : '');
+
 /** What is copied or shared. The link stays last, on its own line, so chat apps show its picture. */
-export const message = (p, base) => `${messageText(p)}\n\n${fill('{تفضل|تفضلي|تفضلوا}', p.gender)}:\n${base}#${encodeCard(p)}`;
+export function message(p, base, opens) {
+  const when = openingLine(opens);
+  return `${messageText(p)}\n${when ? `${when}\n` : ''}\n${fill('{تفضل|تفضلي|تفضلوا}', p.gender)}:\n${base}#${encodeCard(p)}`;
+}

@@ -1,6 +1,7 @@
 import { FEMININE_FIRST, cardText, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
 import { nameMeaning } from '../names.js';
-import { message, messageText } from './messages.js';
+import { openingTime } from '../opening.js';
+import { message, messageText, openingLine } from './messages.js';
 
 const KEY = 'newyear-2027';
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,25 @@ people.forEach((p) => { if (p.relation === 'h') p.relation = 'z'; });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch { /* private mode */ } };
 
 const link = (p, base = home) => `${base}#${encodeCard(p)}`;
+
+// The opening time he saved on his page goes into every message.
+let opens = null;
+function showOpening() {
+  const line = openingLine(opens);
+  document.querySelectorAll('.opens').forEach((el) => { el.hidden = !line; el.textContent = line; });
+  const a = Object.assign(document.createElement('a'), { href: '../replies/', textContent: line ? 'غيّر الموعد' : 'حدّد موعدًا' });
+  $('when').replaceChildren(opens === null ? 'لم يصل موعد الفتح، فلن يظهر في الرسائل. تأكد من الإنترنت.' : line ? `${line}، وهذا السطر في كل رسالة. ` : 'التهنئة مفتوحة الآن بلا موعد. ', ...(opens === null ? [] : [a]));
+}
+async function askOpening() {
+  if (document.hidden) return;
+  const at = await openingTime();
+  if (at !== null) opens = at;
+  showOpening();
+}
+['focus', 'pageshow'].forEach((n) => addEventListener(n, askOpening));
+document.addEventListener('visibilitychange', askOpening);
+setInterval(askOpening, 30000);
+askOpening();
 
 let timer;
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
@@ -53,11 +73,11 @@ function row(p) {
   q('.text').addEventListener('blur', sync);
   q('.other').addEventListener('click', () => { q('.text').blur(); if (p.text) p.text = ''; else p.turn = (p.turn || 0) + 1; sync(); });
   q('.del').addEventListener('click', () => { people = people.filter((x) => x !== p); save(); render(); });
-  q('.copy').addEventListener('click', () => copy(message(p, home), 'نُسخت الرسالة مع الرابط'));
+  q('.copy').addEventListener('click', () => copy(message(p, home, opens), openingLine(opens) ? 'نُسخت الرسالة مع الموعد والرابط' : 'نُسخت الرسالة مع الرابط'));
   q('.send').addEventListener('click', async () => {
     if (navigator.share) {
-      try { await navigator.share({ text: message(p, home) }); } catch { return; }
-    } else window.open(`https://wa.me/?text=${encodeURIComponent(message(p, home))}`, '_blank', 'noopener');
+      try { await navigator.share({ text: message(p, home, opens) }); } catch { return; }
+    } else window.open(`https://wa.me/?text=${encodeURIComponent(message(p, home, opens))}`, '_blank', 'noopener');
     p.sent = true; sync();
   });
   sync();
@@ -66,6 +86,7 @@ function row(p) {
 
 function render() {
   $('list').replaceChildren(...people.map(row));
+  if (opens !== null) showOpening();
   $('empty').hidden = people.length > 0;
   $('bar').hidden = people.length === 0;
   const n = people.length;

@@ -21,6 +21,7 @@
   </form>
 </header>
 <main>
+  <p id="when" role="status"></p>
   <div id="bar" hidden><p id="count"></p><button id="copyAll" type="button">انسخ كل الروابط</button></div>
   <ul id="list"></ul>
   <a class="see all" href="../replies/">من فتح ومن ردّ</a>
@@ -40,6 +41,7 @@
     <div class="msg">
       <div class="msgtop"><span>الرسالة التي تُنسخ مع الرابط</span><button class="other" type="button"></button></div>
       <textarea class="text" rows="6" maxlength="600" aria-label="الرسالة التي تُنسخ مع الرابط"></textarea>
+      <p class="opens" hidden></p>
     </div>
     <p class="link" dir="ltr"></p>
     <div class="acts"><button class="send" type="button">أرسل</button><button class="copy" type="button">انسخ</button><a class="see" target="_blank" rel="noopener">شاهد</a></div>

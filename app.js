@@ -6,7 +6,7 @@ import { drawKeepsake } from './keepsake.js';
 import { nightScene } from './nightscenes.js';
 import { nameScene } from './names.js';
 import { newVisit, post } from './post.js';
-import { dayAndTime, openingTime } from './opening.js';
+import { openingTime, openingWords } from './opening.js';
 import * as sound from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -509,7 +509,7 @@ function doorway() {
   const shut = opens === null || opens > Date.now();
   stage = shut ? 'locked' : 'embers';
   body.classList.toggle('locked', shut);
-  hint(!shut ? text.guide.ember : opens ? `${text.guide.locked} ${dayAndTime(opens)}` : '');
+  hint(!shut ? text.guide.ember : opens ? `${text.guide.locked} ${openingWords(opens)}` : '');
 }
 async function askOpening() {
   if (preview || (stage !== 'locked' && stage !== 'embers')) return;
