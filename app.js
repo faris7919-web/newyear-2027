@@ -545,7 +545,9 @@ const early = () => ['locked', 'choose', 'embers'].includes(stage);
 /** Before the time the embers cannot be touched; when it comes they light up by themselves. */
 function doorway() {
   if (!early()) return;
-  const shut = opens === null || opens > Date.now(), which = !shut && card.names.length > 1 && !called;
+  // The choice of name does not wait for the answer, so no name shows before it is picked.
+  const closed = opens > Date.now(), which = !closed && card.names.length > 1 && !called;
+  const shut = !which && (opens === null || closed);
   stage = shut ? 'locked' : which ? 'choose' : 'embers';
   body.classList.toggle('locked', shut); body.classList.toggle('choose', which);
   $('tonight').textContent = which ? text.guide.which : text.guide.intro;
