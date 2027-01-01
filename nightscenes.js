@@ -1,5 +1,7 @@
 // What the night shows under a name, drawn from its meaning: a gazelle for ريما, a caravan
 // for سالم, a tree in fruit for جنى. Every scene is points of light, like the rest of the sky.
+import { inSea } from './moon.js';
+
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const rand = (a, b) => a + Math.random() * (b - a);
 const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
@@ -221,6 +223,8 @@ const MAKE = {
       for (let a = 0; a < 4; a++) for (let j = 1; j < 7; j++) put(px + Math.cos((a * TAU) / 4) * j * 3 * z, py + Math.sin((a * TAU) / 4) * j * 3 * z, 4 - j * 0.45, C.white, 0.7 * k * o);
     });
   },
+  maria: fullMoon,
+  haven: lanternRing,
   moon: (o) => moon(o, 0), crescent: (o) => moon(o, 1), halo: (o) => moon(o, 2),
   /** Rain on the desert. */
   rain({ W, H }) {
@@ -277,6 +281,46 @@ const MAKE = {
     });
   },
 };
+/** Where the full moon stands, and how far it has risen after t seconds (from behind the rocks). */
+export function moonPlace({ W, H }, t = 99) {
+  const R = Math.min(W * 0.43, H * 0.25);
+  return { x: W / 2, y: H * 0.33 + (1 - ease(t / 4)) * H * 0.62, R };
+}
+/** The moon itself is a painting (moon.js); here its seas catch the light one after another. */
+function fullMoon(size) {
+  const { R } = moonPlace(size);
+  const waves = many(1500, () => ({ u: rand(-0.95, 0.95), v: rand(-0.95, 0.95) })).filter(({ u, v }) => Math.hypot(u, v) < 0.93 && inSea(u, v))
+    .map(({ u, v }) => ({ x: u * R, y: v * R, p: rand(0, TAU), s: rand(2.2, 4.4), at: 3.4 + (u + 1) * 1.4 }));
+  return (put, t, k) => {
+    const { x, y } = moonPlace(size, t);
+    waves.forEach((w) => {
+      const lit = clamp((t - w.at) / 1.2) * Math.max(0, Math.sin(w.x * 0.05 + w.y * 0.16 - t * 1.5 + w.p * 0.35)) ** 4;
+      put(x + w.x + Math.sin(t * 0.8 + w.p) * 2, y + w.y, w.s, C.aqua, k * lit * 0.9);
+    });
+  };
+}
+/** Lanterns leave the camp one by one and gather around the name until nothing near it is dark. */
+function lanternRing({ W, H }) {
+  const cx = W / 2, cy = H * 0.33, rx = Math.min(W * 0.455, H * 0.52), ry = H * 0.205, s = Math.min(W * 0.05, H * 0.026, 24);
+  // Above and below only: the sides belong to the name.
+  const spots = [-90, -62, -118, 90, 62, 118, -35, -145, 35, 145].map((g) => (g / 360) * TAU);
+  const thread = many(190, (i) => (i / 190) * TAU);
+  const paper = [C.amber, hex('#ffbe6b'), C.gold];
+  return (put, t, k) => {
+    const home = clamp((t - 2.2) / 2.5);
+    put(cx, cy, rx * 2.3, C.amber, 0.34 * k * home, SOFT);
+    thread.forEach((g) => put(cx + Math.cos(g) * rx, cy + Math.sin(g) * ry, 3, C.gold, k * home * (0.28 + 0.5 * Math.max(0, Math.sin(g * 3 - t * 1.1)) ** 4)));
+    spots.forEach((g, i) => {
+      const o = ease((t - i * 0.26) / 2.6); if (o <= 0) return;
+      const sway = Math.sin(t * 0.9 + i * 1.7), q = 1 - o;
+      const x = cx + Math.cos(g) * rx + (W * 0.3 - cx - Math.cos(g) * rx) * q + sway * 3, y = cy + Math.sin(g) * ry + (H * 0.84 - cy - Math.sin(g) * ry) * q * q + Math.sin(t * 1.2 + i) * 3;
+      const a = k * clamp(o * 3);
+      put(x, y, s * 7.5, C.amber, a * (0.5 + 0.06 * Math.sin(t * 7 + i * 2)), SOFT);
+      for (let j = 0; j < 9; j++) { const v = j / 8, w = s * (0.52 + v * 0.16); for (let n = -2; n <= 2; n++) put(x + (n / 2) * w, y + (v - 0.5) * s * 2, s * 0.5, paper[2 - Math.abs(n)], a, SOLID); }
+      put(x, y + s * 0.55, s * 2.1, C.white, a * 0.75);
+    });
+  };
+}
 function moon({ W, H }, kind) {
   const x = W * (W > H ? 0.8 : 0.76), y = H * 0.505, R = Math.min(W * 0.1, H * 0.055, 52);
   const seas = [[-0.35, -0.3, 0.5], [0.25, -0.42, 0.34], [0.3, 0.12, 0.42], [-0.3, 0.38, 0.36], [0.05, 0.62, 0.22]];

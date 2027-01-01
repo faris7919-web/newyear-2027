@@ -1,9 +1,10 @@
 import { SENDER, cardText, decodeCard } from './cards.js';
-import { SKINS, balloonSvg } from './balloons.js';
+import { LANTERN, SKINS, balloonSvg } from './balloons.js';
 import { layout, paintSky, paintClouds, paintFar, paintNear, palms, paintPalm } from './scene.js';
 import { createFx, hex } from './fx.js';
 import { drawKeepsake } from './keepsake.js';
-import { nightScene } from './nightscenes.js';
+import { paintMoon } from './moon.js';
+import { moonPlace, nightScene } from './nightscenes.js';
 import { nameScene } from './names.js';
 import { newVisit, post } from './post.js';
 import { openingTime, openingWords } from './opening.js';
@@ -16,9 +17,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
 const LAST_YEAR = ['٢٠٢', '٦'];
 const THIS_YEAR = ['٢٠٢', '٧'];
-const LIGHTS = { old: ['#8fd8cf', '#dff8f2'], year: ['#ffd27a', '#ff8a5c'], name: ['#ffe9b8', '#ff8f7a', '#7fe8d8'], love: ['#ffd9c9', '#ff7f9b', '#ffc2cf'] };
+const LIGHTS = { old: ['#8fd8cf', '#dff8f2'], year: ['#ffd27a', '#ff8a5c'], name: ['#ffe9b8', '#ff8f7a', '#7fe8d8'], love: ['#ffd9c9', '#ff7f9b', '#ffc2cf'], maria: ['#fff6df', '#ffd9a0', '#ffb9c4'], haven: ['#fff1d6', '#ffd27a', '#ffb070'] };
 
-// The journey: (locked →) embers → flame → show (wipe, sky) → sun → dawn → end
+// The journey: (locked →) (choose →) embers → flame → show (wipe, sky) → sun → dawn → end
 let W = 0, H = 0, L, card, text, stage = 'embers', run = 0, pass = null;
 const fx = createFx($('fx'));
 
@@ -34,9 +35,26 @@ function words(el, line, from = 0, step = 0.13) {
 }
 function fillCard() {
   card = decodeCard(location.hash);
+  $('choice').replaceChildren(...(card.names.length > 1 ? card.names.map((n) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: n });
+    b.addEventListener('click', () => callMe(n));
+    return b;
+  }) : []));
+  dress();
+}
+/** Someone who goes by two names picks one, and the whole night follows it. */
+let called = false;
+function callMe(name) {
+  if (stage !== 'choose') return;
+  card.name = name; called = true;
+  dress(); W = 0; resize(); doorway();
+  const p = document.querySelector('#intro .name').getBoundingClientRect();
+  if (!calm) fx?.confetti(p.left + p.width / 2, p.top + p.height / 2, 40);
+  sound.startSound(); sound.whoosh(0.5); navigator.vibrate?.(12);
+}
+function dress() {
   text = cardText(card);
   all('.name').forEach((el) => { el.textContent = card.name; });
-  $('tonight').textContent = text.guide.intro;
   words($('greeting'), text.greeting);
   let at = 0.7;
   $('lines').replaceChildren(...text.lines.map((l) => {
@@ -60,6 +78,9 @@ function fillCard() {
   makeBalloons(); makePetals();
 }
 let readTime = 6, scene = 'meteors';
+/** Hearts and petals are for «غالية» and for the names with a night of their own. */
+const OWN_NIGHT = ['maria', 'haven'];
+const dear = () => card.relation === 'z' || OWN_NIGHT.includes(scene);
 function hint(t) { if ($('hint').textContent !== t) $('hint').textContent = t; }
 
 function makeBalloons() {
@@ -89,7 +110,7 @@ async function finale(id) {
     if (calm || !fx) return;
     for (let i = 0; i < 9; i++) {
       const x = W * (0.12 + Math.random() * 0.76), y = H * (0.12 + Math.random() * 0.4);
-      if (card.relation === 'z' && i % 2) fx.heart(x, y, 0.7, ['#d32f55', '#ff8aa3']); else fx.confetti(x, y, 44);
+      if (dear() && i % 2) fx.heart(x, y, 0.7, ['#d32f55', '#ff8aa3']); else fx.confetti(x, y, 44);
       sound.boom(0.3);
       await wait(0.34, id);
     }
@@ -104,7 +125,7 @@ function say(t, last = false) {
 
 /** Rose petals for someone dear. */
 function makePetals() {
-  const kind = { z: ['#e0476b', '#f27a94', '#fff3d6'] }[card.relation] || (scene === 'petals' && ['#f27a94', '#fff3d6', '#e0476b']);
+  const kind = { z: ['#e0476b', '#f27a94', '#fff3d6'] }[card.relation] || ((scene === 'petals' || OWN_NIGHT.includes(scene)) && ['#f27a94', '#fff3d6', '#e0476b']);
   $('petals').replaceChildren(...(kind && !calm ? Array.from({ length: 22 }, (_, i) => {
     const p = document.createElement('i');
     const s = 9 + Math.random() * 10;
@@ -180,6 +201,23 @@ function resize() {
   const size = one > max * 0.62 ? Math.min(max, one * 0.97) : Math.min(max * 0.72, (room / longest) * 97);
   fitCard(size);
   placeBalloons();
+  if (scene === 'maria' && !calm) {
+    const d = moonPlace({ W, H }).R * 2, n = Math.round(Math.min(1300, d * Math.min(devicePixelRatio || 1, 3)));
+    if (moon.width !== n) paintMoon(moon, n, { land: [138, 149, 159], deep: [44, 68, 84] });
+    moon.style.width = moon.style.height = `${d}px`;
+  }
+}
+/** The painted moon rises behind the rocks, and the stars behind it go out. */
+const moon = $('moon');
+function moveMoon() {
+  const up = scene === 'maria' && fx.scene;
+  moon.style.visibility = up ? 'visible' : 'hidden';
+  fx.hide = null;
+  if (!up) return;
+  const { x, y, R } = moonPlace({ W, H }, fx.scene.t);
+  moon.style.opacity = fx.scene.k;
+  moon.style.transform = `translate(${x - R}px,${y - R}px)`;
+  fx.hide = { x, y, r: R };
 }
 const root = document.documentElement.style;
 /** Long names and long letters shrink until the signature clears the balloons. */
@@ -229,7 +267,7 @@ function namePoints() {
   return sample((c) => {
     c.direction = 'rtl'; c.textAlign = 'center';
     c.font = '100px Rakkas';
-    const room = W * 0.88;
+    const room = W * (scene === 'haven' ? 0.6 : 0.88); // the lanterns need the edges
     const fit = (lines) => Math.min((room / Math.max(...lines.map((l) => c.measureText(l).width))) * 100, (H * 0.4) / lines.length / 1.15, 300);
     let lines = [card.name];
     for (let i = 1; i < parts.length; i++) {
@@ -239,7 +277,7 @@ function namePoints() {
     const size = fit(lines);
     c.font = `${size}px Rakkas`;
     lines.forEach((l, i) => c.fillText(l, W / 2, H * 0.33 + (i - (lines.length - 1) / 2) * size * 1.12));
-  }, card.relation === 'z' ? LIGHTS.love : LIGHTS.name, budget(), 2.3, 'n');
+  }, LIGHTS[scene] || (dear() ? LIGHTS.love : LIGHTS.name), budget(), 2.3, 'n');
 }
 
 // ---- The journey --------------------------------------------------------------------
@@ -254,7 +292,7 @@ function flash(v) { $('flash').animate([{ opacity: v }, { opacity: 0 }], { durat
 function firework(x = W * (0.12 + Math.random() * 0.76), y = H * (0.1 + Math.random() * 0.42), quick = 0.8) {
   sound.whoosh(quick * 0.9);
   fx.rocket(W * (0.3 + Math.random() * 0.4), H * 0.95, x, y, quick, () => {
-    if (card.relation === 'z' && Math.random() < 0.45) fx.heart(x, y, 0.55 + Math.random() * 0.3);
+    if (dear() && Math.random() < 0.45) fx.heart(x, y, 0.55 + Math.random() * 0.3);
     else fx.burst(x, y, { power: 0.55 + Math.random() * 0.4, n: 90, kind: ['peony', 'ring', 'willow'][(Math.random() * 3) | 0] });
     sound.boom(0.55);
   });
@@ -304,7 +342,7 @@ async function show(from) {
 
     // The name, and one sentence only for its owner. Touches answer with fireworks.
     flash(0.35); sound.boom(1.3);
-    if (card.relation === 'z') fx.heart(cx, cy, 1.5); else fx.burst(cx, cy, { n: 170, power: 1.2, kind: 'ring' });
+    if (dear()) fx.heart(cx, cy, 1.5); else fx.burst(cx, cy, { n: 170, power: 1.2, kind: 'ring' });
     fx.form(namePoints(), { kick: 1 });
     words($('whisper'), text.whisper, 0, 0.2);
     stage = 'sky'; mark('show sky'); hint(text.guide.sky);
@@ -364,7 +402,7 @@ function settle() {
   fx.form(sample((c) => { c.direction = 'rtl'; c.textAlign = 'center'; c.font = `${size}px Rakkas`; c.fillText(card.name, r.left + r.width / 2, r.top + r.height / 2); }, ['#ffd9a0', '#ffb08a'], budget() * 0.6, 2, 's'), { kick: 0.25 });
 }
 function restart() {
-  run++; newVisit(); stage = 'embers'; pass = null; finger = null;
+  run++; newVisit(); stage = 'embers'; called = false; pass = null; finger = null;
   clearTimeout(sayTimer);
   if (fx) { fx.clear(); fx.fire.power = 0.1; fx.stars = 0.3; }
   mark('embers'); body.classList.remove('day', 'read', 'end', 'wished', 'done');
@@ -378,7 +416,7 @@ function restart() {
 let finger = null;
 const spark = $('spark');
 const point = (e) => ({ x: e.clientX, y: e.clientY });
-const isControl = (e) => e.target.closest('nav, dialog, .balloon, #ending');
+const isControl = (e) => e.target.closest('nav, dialog, #choice, .balloon, #ending');
 document.addEventListener('pointerdown', (e) => {
   if (isControl(e) || !e.isPrimary) return;
   const p = point(e);
@@ -440,7 +478,7 @@ async function redraw() {
   const n = ++drawing;
   $('save').disabled = true;
   try {
-    const blob = await drawKeepsake({ name: card.name, text, wish: own.value });
+    const blob = await drawKeepsake({ name: card.name, text, wish: own.value, night: OWN_NIGHT.includes(scene) && scene });
     if (n !== drawing) return;
     file = new File([blob], '2027.jpg', { type: 'image/jpeg' });
     URL.revokeObjectURL(pictureUrl);
@@ -474,7 +512,7 @@ function sendLanterns() {
   $('lanterns').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
     const d = document.createElement('div');
     d.style.cssText = `left:${i ? 8 + Math.random() * 84 : 50}%;--s:${i ? 0.45 + Math.random() * 0.35 : 1};--at:${i ? 0.6 + Math.random() * 2.6 : 0}s;--x:${(Math.random() - 0.5) * 70}px`;
-    d.innerHTML = '<svg viewBox="0 0 60 76"><path d="M12 8Q30-2 48 8l6 54q-24 12-48 0z" fill="#ffb35a"/><path d="M20 6q10-4 20 0l3 60q-13 3-26 0z" fill="#ffd98f"/><ellipse cx="30" cy="64" rx="20" ry="5" fill="#fff3c9"/></svg>';
+    d.innerHTML = LANTERN;
     return d;
   }));
   sound.whoosh(1.2);
@@ -503,16 +541,18 @@ reply.querySelector('form').addEventListener('submit', async (e) => {
 // ---- The opening time --------------------------------------------------------------------------
 const preview = location.search === '?see'; // «شاهد» on the owner's pages never waits
 let opens = preview ? 0 : null; // null: the answer has not arrived yet
+const early = () => ['locked', 'choose', 'embers'].includes(stage);
 /** Before the time the embers cannot be touched; when it comes they light up by themselves. */
 function doorway() {
-  if (stage !== 'embers' && stage !== 'locked') return;
-  const shut = opens === null || opens > Date.now();
-  stage = shut ? 'locked' : 'embers';
-  body.classList.toggle('locked', shut);
-  hint(!shut ? text.guide.ember : opens ? `${text.guide.locked} ${openingWords(opens)}` : '');
+  if (!early()) return;
+  const shut = opens === null || opens > Date.now(), which = !shut && card.names.length > 1 && !called;
+  stage = shut ? 'locked' : which ? 'choose' : 'embers';
+  body.classList.toggle('locked', shut); body.classList.toggle('choose', which);
+  $('tonight').textContent = which ? text.guide.which : text.guide.intro;
+  hint(which ? text.guide.choose : !shut ? text.guide.ember : opens ? `${text.guide.locked} ${openingWords(opens)}` : '');
 }
 async function askOpening() {
-  if (preview || (stage !== 'locked' && stage !== 'embers')) return;
+  if (preview || !early()) return;
   const at = await openingTime();
   // Without an answer the card opens: a bad connection must not keep a guest out.
   if (at !== null) opens = at; else if (opens === null) opens = 0;
@@ -556,15 +596,15 @@ function frame(now) {
   last = now;
   if (!fx) return;
   const day = stage === 'dawn' || stage === 'end';
-  const early = stage === 'embers' || stage === 'locked';
-  const want = day ? 0 : early ? 0.1 : fx.ember ? 0.45 : 1.05;
+  const want = day ? 0 : early() ? 0.1 : fx.ember ? 0.45 : 1.05;
   const ease = 1 - Math.exp(-dt * 1.3);
   fx.fire.power += (want - fx.fire.power) * ease;
-  fx.stars += ((day ? 0 : early ? 0.3 : 1 - height) - fx.stars) * ease;
+  fx.stars += ((day ? 0 : early() ? 0.3 : 1 - height) - fx.stars) * ease;
   if (body.classList.contains('read')) fx.swarmAlpha = Math.max(0, fx.swarmAlpha - dt * 1.1);
   if (fx.scene) { fx.scene.k = day ? Math.max(0, fx.scene.k - dt) : 1 - height; if (day && !fx.scene.k) fx.scene = null; }
   // The camera tilts up during the show, and the fire sinks with the ground.
   fx.fire.y = L.fire.y - 4 * L.prop + ground.getBoundingClientRect().top;
+  moveMoon();
   fx.frame(dt);
   if (!day) glow.style.opacity = Math.min(1, (0.5 + Math.sin(now * 0.011) * 0.05 + Math.sin(now * 0.027) * 0.05) * Math.min(1.5, 0.12 + fx.fire.power) * (1 - height));
 }

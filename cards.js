@@ -86,6 +86,30 @@ const LETTERS = {
   },
 };
 
+// Letters to dear old friends written for one name alone; each name also has a night of its
+// own (nightscenes.js) and a keepsake of its own.
+const ONE_NAME = {
+  ماريا: {
+    lines: [
+      'ماريا، صديقة السنين، ومكانك عندي أكبر من الكلام.',
+      'فيكِ من القمر هدوؤه، ومن البحر قلبه الواسع.',
+      'أتمنى أن تكون ٢٠٢٧ سنة على ذوقك، كل ما فيها كما تحبين.',
+    ],
+    last: 'كلما رأيتِ القمر ابتسمي، فعليه بحار تحمل اسمك.',
+    wish: 'اسم جميل، وقلب صاحبته أجمل منه.',
+  },
+  آمنة: {
+    lines: [
+      'آمنة، صديقة السنين، وغلاك عندي لا تغيّره الأيام.',
+      'بعض الناس يرتاح القلب لمجرد وجودهم، وأنتِ منهم.',
+      'أتمنى أن تكون ٢٠٢٧ سنة مطمئنة، لا يقلقك فيها شيء.',
+    ],
+    last: 'أينما كنتِ، أتمنى أن يكون الأمان معك.',
+    wish: 'اسم معناه الاطمئنان، وأتمنى أن يبقى معك دائمًا.',
+  },
+};
+const JOY = ['فرح', 'فرح {يأتيك من حيث لا تتوقع، ويبقى معك|يأتيك من حيث لا تتوقعين، ويبقى معك|يأتيكم من حيث لا تتوقعون، ويبقى معكم} طويلًا.'];
+
 const GREETING = 'كل عام و{أنتَ|أنتِ|أنتم} بخير يا';
 
 const WISHES = [
@@ -102,6 +126,8 @@ const DEAR = ['غلا', 'غلا يكبر مع الأيام، ولا تنقصه �
 const GUIDE = {
   intro: 'في هذا الليل شيء {لكَ|لكِ|لكم}، يا',
   locked: '{هديتك|هديتك|هديتكم} تفتح',
+  which: 'بأي اسم {تناديك|تناديك|تناديكم} السماء الليلة؟',
+  choose: '{المس الاسم الذي تحبه|المسي الاسم الذي تحبينه|المسوا الاسم الذي تحبونه}',
   ember: '{المس|المسي|المسوا} الجمر',
   flame: '{اسحب|اسحبي|اسحبوا} الشعلة إلى السماء',
   wipe: 'سنة مضت بحلوها ومرّها. {امسحها بإصبعك|امسحيها بإصبعك|امسحوها بأصابعكم}',
@@ -122,8 +148,9 @@ const FORMS = { m: 0, f: 1, p: 2 };
 export const fill = (text, g) => text.replace(/\{([^}]*)\}/g, (_, s) => s.split('|')[FORMS[g]]);
 
 export function cardText({ name, gender, relation, custom }) {
-  const letter = LETTERS[relation];
-  const wishes = relation === 'z' ? [...WISHES.slice(0, 4), DEAR] : relation === 'o' ? [...WISHES.slice(0, 4), OLD_DAYS] : WISHES;
+  const own = relation === 'o' && gender === 'f' && ONE_NAME[name];
+  const letter = own || LETTERS[relation];
+  const wishes = own ? [WISHES[0], WISHES[1], [name, own.wish], OLD_DAYS, JOY] : relation === 'z' ? [...WISHES.slice(0, 4), DEAR] : relation === 'o' ? [...WISHES.slice(0, 4), OLD_DAYS] : WISHES;
   return {
     greeting: fill(GREETING, gender),
     whisper: nameSentence(name, gender) ?? fill(letter.whisper, gender),
@@ -167,8 +194,11 @@ function unpack(code) {
 export const cleanName = (s) => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
 export const cleanMessage = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 160);
 
+/** «الاسم + الاسم» is one person who goes by two names and picks one when the card opens. */
+export const bothNames = (name) => cleanName(name).split('+').map((n) => n.trim()).filter(Boolean).slice(0, 2);
+
 export function encodeCard({ name, gender, relation, custom }) {
-  const base = `${pack(cleanName(name))}.${gender}${relation}`;
+  const base = `${bothNames(name).map(pack).join('+')}.${gender}${relation}`;
   const extra = cleanMessage(custom || '');
   // The closing dot-less letter keeps chat apps from trimming punctuation off the link.
   return extra ? `${base}.${pack(extra)}.z` : base;
@@ -182,10 +212,10 @@ export function decodeCard(hash) {
   const relation = asked in RELATIONS ? asked : 'g';
   let raw = name;
   try { raw = decodeURIComponent(name); } catch { /* keep as typed */ }
-  const decoded = cleanName(unpack(raw));
-  return decoded
-    ? { name: decoded, gender: kind ? gender : 'p', relation, custom: cleanMessage(unpack(custom)) }
-    : { name: 'أحبّتي', gender: 'p', relation: 'g', custom: '' };
+  const names = raw.split('+').map((n) => cleanName(unpack(n))).filter(Boolean).slice(0, 2);
+  return names.length
+    ? { name: names[0], names, gender: kind ? gender : 'p', relation, custom: cleanMessage(unpack(custom)) }
+    : { name: 'أحبّتي', names: ['أحبّتي'], gender: 'p', relation: 'g', custom: '' };
 }
 
 // ---- Guessing gender from a first name (always editable in the link maker) --

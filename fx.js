@@ -52,6 +52,7 @@ export function createFx(canvas) {
     fire: { x: 0, y: 0, scale: 1, power: 1 },
     stars: 1,
     skyShift: 0,
+    hide: null, // the moon stands in front of the stars: {x,y,r}
     swarmAlpha: 0,
     scene: null, // what the name means: {draw, t, k}
     ember: null, // the flame while a finger carries it: {x,y}
@@ -152,12 +153,13 @@ export function createFx(canvas) {
   fx.frame = (dt) => {
     time += dt; count = 0;
     if (fx.stars > 0.01) {
-      stars.forEach((s) => put(s.x, s.y + fx.skyShift, s.s, s.c, fx.stars * (0.45 + 0.4 * Math.sin(time * s.v + s.p))));
+      const h = fx.hide, clear = (x, y) => !h || (x - h.x) ** 2 + (y - h.y) ** 2 > h.r * h.r;
+      stars.forEach((s) => { if (clear(s.x, s.y)) put(s.x, s.y + fx.skyShift, s.s, s.c, fx.stars * (0.45 + 0.4 * Math.sin(time * s.v + s.p))); });
       next -= dt;
       if (next < 0) { next = rand(4, 9); meteor = { x: rand(0.3, 1) * W, y: rand(0.04, 0.25) * H, t: 0 }; }
       if (meteor) {
         meteor.t += dt / 0.8;
-        for (let i = 0; i < 26; i++) { const q = meteor.t - i * 0.012; put(meteor.x - q * W * 0.4, meteor.y + q * H * 0.12, 4 - i * 0.12, [0.9, 1, 0.97], fx.stars * Math.sin(Math.PI * Math.min(1, meteor.t)) * (1 - i / 26)); }
+        for (let i = 0; i < 26; i++) { const q = meteor.t - i * 0.012, x = meteor.x - q * W * 0.4, y = meteor.y + q * H * 0.12; if (clear(x, y)) put(x, y, 4 - i * 0.12, [0.9, 1, 0.97], fx.stars * Math.sin(Math.PI * Math.min(1, meteor.t)) * (1 - i / 26)); }
         if (meteor.t > 1) meteor = null;
       }
     }

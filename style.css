@@ -9,6 +9,7 @@ canvas,#world,#ground,#fx,#balloons,#petals,#lanterns,#birds,#flash,main{positio
 
 /* Night and dawn are two finished paintings; only opacity and transform ever animate. */
 canvas.dawn,#clouds{opacity:var(--sun);transition:opacity var(--dawn-time) ease-in-out}
+#moon{inset:auto;left:0;top:0;border-radius:50%;box-shadow:0 0 70px 8px rgba(176,214,235,.34);visibility:hidden;will-change:transform}
 #land,#ground{position:absolute;inset:0;transition:transform 2.6s var(--ease);will-change:transform}
 .show #land{transform:translateY(9%)}
 .show #ground{transform:translateY(20%)}
@@ -68,6 +69,15 @@ body.day{background-color:#4fb3b8}
 #count b{display:block;font:400 clamp(28px,4.4vh,40px)/1.15 Rakkas,serif;color:#ffd99a}
 #count p{font-size:19px;color:#ffd99a;flex-basis:100%}
 .locked #intro .name{opacity:1}
+/* Someone with two names: both shine equally, each in the light of its own night. */
+#choice{display:none;justify-content:center;gap:clamp(12px,4vw,34px);margin-top:clamp(18px,4vh,40px);direction:rtl}
+.choose #choice{display:flex}
+.choose #intro .name,.choose #spark{display:none}
+.choose #intro>p{font-size:clamp(21px,3vh,27px);color:#fff3dc;text-wrap:balance}
+#choice button{--d:min(42vw,26vh,210px);width:var(--d);height:var(--d);border:0;border-radius:50%;padding:0 0 calc(var(--d)*.04);font:400 calc(var(--d)*.36)/1 Rakkas,serif;color:#fff6e2;cursor:pointer;pointer-events:auto;background:radial-gradient(circle at 40% 36%,#8ba3b4,#4d6b7e 62%,#35556a);box-shadow:0 0 44px rgba(170,215,235,.42);text-shadow:0 2px 14px #0b2a38;animation:breathe 5s ease-in-out infinite;transition:scale .3s var(--ease)}
+#choice button:last-child{background:radial-gradient(circle at 50% 62%,#e8a04e,#a85f2e 60%,#7a4226);box-shadow:0 0 44px rgba(255,178,90,.42);text-shadow:0 2px 14px #4a2410;animation-delay:-2.5s}
+#choice button:active{scale:.94}
+#choice button:focus-visible{outline:3px solid #fff3dc;outline-offset:5px}
 #up{position:absolute;left:50%;width:34px;margin-left:-17px;pointer-events:none;visibility:hidden;transform:translateY(-100%)}
 .flame #up,.sun #up{visibility:visible}
 #up i{display:block;width:20px;height:20px;margin:-5px auto;border:solid #ffe2a8;border-width:3px 0 0 3px;border-radius:3px 0 0;transform:rotate(45deg);opacity:0;animation:up 1.5s ease-in-out infinite}
@@ -159,6 +169,7 @@ nav svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap
 @keyframes burn{from{transform:scale(.8,.8)}to{transform:scale(1.1,1.35)}}
 @keyframes sway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.5deg)}}
 @keyframes drift{from{transform:translateX(0)}to{transform:translateX(23%)}}
+@keyframes breathe{50%{transform:scale(1.035)}}
 @keyframes beat{50%{transform:scale(1.1);opacity:.8}}
 @keyframes fly{to{transform:translate(calc(100vw + 60px),-60px) scale(calc(1 - var(--k)*.4))}}
 @keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.45)}}

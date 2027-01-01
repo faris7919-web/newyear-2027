@@ -1,7 +1,7 @@
 // The chat message that carries each link, in the owner's own everyday Saudi speech: short and
 // light. Three per relation, so friends who know each other rarely get the same one.
 // {male|female|group}, as in cards.js.
-import { cleanName, encodeCard, fill } from '../cards.js';
+import { bothNames, encodeCard, fill } from '../cards.js';
 import { openingWords } from '../opening.js';
 
 const MESSAGES = {
@@ -66,7 +66,7 @@ const MESSAGES = {
 /** The words before the link: his own if he edited them, otherwise a ready message. */
 export function messageText(p) {
   if (p.text?.trim()) return p.text.trim();
-  const name = cleanName(p.name);
+  const name = bothNames(p.name)[0] || '';
   const start = [...name].reduce((sum, ch) => sum + ch.codePointAt(0), 0);
   const list = MESSAGES[p.relation];
   return `${p.relation === 'p' ? '' : 'هلا '}${name}\n${fill(list[(start + (p.turn || 0)) % list.length], p.gender)}`;

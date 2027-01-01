@@ -1,4 +1,4 @@
-import { FEMININE_FIRST, cardText, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
+import { FEMININE_FIRST, bothNames, cardText, RELATIONS, SITE_URL, cleanName, encodeCard, guessGender, guessRelation } from '../cards.js';
 import { nameMeaning } from '../names.js';
 import { openingTime } from '../opening.js';
 import { message, messageText, openingLine } from './messages.js';
@@ -54,7 +54,7 @@ function row(p) {
   q('details').open = !!p.custom;
   const sync = () => {
     q('.link').textContent = link(p).replace('https://', '');
-    q('.sky').textContent = `في السماء: ${cardText({ ...p, name: cleanName(p.name) }).whisper}`;
+    q('.sky').textContent = `في السماء: ${cardText({ ...p, name: bothNames(p.name)[0] || '' }).whisper}`;
     const meaning = nameMeaning(p.name);
     q('.meaning').textContent = meaning ? `معنى الاسم: ${meaning}` : 'لا توجد جملة خاصة بهذا الاسم، فتظهر الجملة العامة.';
     if (document.activeElement !== q('.text')) q('.text').value = messageText(p);

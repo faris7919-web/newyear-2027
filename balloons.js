@@ -1,5 +1,8 @@
 export const SKINS = [['#e4553f', '#ffcf7d', '#a9302f'], ['#0f8a8a', '#fff0cf', '#0a5a63'], ['#f0a02c', '#c93f3c', '#b86a16'], ['#cf4569', '#ffd9a8', '#8e2a4c'], ['#2f6f9e', '#ffcf7d', '#1d4a72']];
 
+/** A paper lantern, lit from inside. */
+export const LANTERN = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="152" viewBox="0 0 60 76"><path d="M12 8Q30-2 48 8l6 54q-24 12-48 0z" fill="#ffb35a"/><path d="M20 6q10-4 20 0l3 60q-13 3-26 0z" fill="#ffd98f"/><ellipse cx="30" cy="64" rx="20" ry="5" fill="#fff3c9"/></svg>';
+
 export function balloonSvg([a, b, dark], label = '') {
   const id = `c${a.slice(1)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="292" viewBox="0 0 100 146" aria-hidden="true"><defs><clipPath id="${id}"><path d="M50 2C20 2 3 24 3 48c0 26 22 42 34 62h26c12-20 34-36 34-62C97 24 80 2 50 2z"/></clipPath></defs>
